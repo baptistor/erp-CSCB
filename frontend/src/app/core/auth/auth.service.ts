@@ -3,14 +3,20 @@ import { Router } from '@angular/router';
 import { Api } from '../../api/api';
 import { getMe } from '../../api/functions';
 import { CurrentUser } from '../../api/models';
+import { environment } from '../../../environments/environment';
+import { MicrosoftAuth } from './microsoft-auth';
 
 const DEV_EMAIL_KEY = 'erp.devUser';
 
-/** Utilisateur courant. En dev, l'identité est simulée par un email (header X-Dev-User). */
+/**
+ * Utilisateur courant. Mode microsoft : compte pro Entra ID (jeton envoyé au back). Mode dev : identité simulée par un
+ * email (header X-Dev-User).
+ */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = inject(Api);
   private readonly router = inject(Router);
+  private readonly microsoft = inject(MicrosoftAuth);
 
   readonly devEmail = signal<string | null>(readDevEmail());
   readonly currentUser = signal<CurrentUser | null>(null);
@@ -42,8 +48,12 @@ export class AuthService {
   }
 
   logout(): void {
-    this.setDevEmail(null);
     this.currentUser.set(null);
+    if (environment.auth.mode === 'microsoft') {
+      void this.microsoft.logout();
+      return;
+    }
+    this.setDevEmail(null);
     void this.router.navigate(['/login']);
   }
 

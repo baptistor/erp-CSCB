@@ -9,6 +9,26 @@ docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB
 ```
 Le script est idempotent : il peut être relancé sans risque.
 
+## Connexion Microsoft (Entra ID)
+En dev (`npm start`), la connexion est simulée par un email. Le build de production (`npm run build`) et
+`npx ng serve --configuration microsoft` utilisent la connexion Microsoft, configurée dans
+`frontend/src/environments/environment.microsoft.ts` (valeurs publiques, pas des secrets) :
+- `clientId` : ID d'application (client) de l'inscription Entra ID ;
+- `tenantId` : ID du locataire de l'entreprise ;
+- `apiScope` : permission exposée par l'API, ex. `api://<clientId>/access_as_user`.
+
+Inscription de l'application dans Entra ID (portail Azure → Entra ID → Inscriptions d'applications) :
+1. Comptes de cet annuaire uniquement (locataire unique).
+2. Plateforme « Application monopage (SPA) », URI de redirection : `https://<domaine>/login`
+   (et `http://localhost:4200/login` pour tester en local).
+3. « Exposer une API » : URI `api://<clientId>`, permission `access_as_user`.
+4. Manifeste : `"accessTokenAcceptedVersion": 2` (sinon l'émetteur du jeton ne correspond pas → 401).
+5. Configuration du jeton : revendications facultatives `email`, `given_name`, `family_name` (jeton d'accès).
+6. Applications d'entreprise → l'application → « Affectation requise » : n'y affecter que le personnel.
+
+Côté back (profil `prod`) : `OIDC_ISSUER_URI=https://login.microsoftonline.com/<tenantId>/v2.0`,
+`OIDC_AUDIENCE=<clientId>`, `APP_ALLOWED_DOMAIN=<domaine des adresses pro>`, `APP_INITIAL_ADMIN_EMAIL=<adresse de l'admin>`.
+
 ## Démo depuis internet (tunnel temporaire)
 
 Pour faire tester l'application à distance, sans déploiement : un tunnel Cloudflare expose ton poste

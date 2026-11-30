@@ -51,12 +51,29 @@
                   "maximumError": "12kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.microsoft.ts"
+                }
+              ]
             },
             "development": {
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "microsoft": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.microsoft.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -75,6 +92,9 @@
               "allowedHosts": [
                 ".trycloudflare.com"
               ]
+            },
+            "microsoft": {
+              "buildTarget": "frontend:build:microsoft"
             }
           },
           "defaultConfiguration": "development",

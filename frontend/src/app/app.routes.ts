@@ -1,11 +1,15 @@
 import { Routes } from '@angular/router';
+import { environment } from '../environments/environment';
 import { adminGuard, authGuard } from './core/auth/guards';
 
 export const routes: Routes = [
   {
     path: 'login',
     title: 'Connexion',
-    loadComponent: () => import('./core/auth/dev-login').then((m) => m.DevLogin),
+    loadComponent: () =>
+      environment.auth.mode === 'microsoft'
+        ? import('./core/auth/microsoft-login').then((m) => m.MicrosoftLogin)
+        : import('./core/auth/dev-login').then((m) => m.DevLogin),
   },
   {
     path: '',

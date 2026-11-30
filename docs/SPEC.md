@@ -9,7 +9,10 @@ pas listé ici est HORS V1.
 Le rôle est stocké en base (table `app_user`). Le premier admin est inséré par migration.
 
 ## Authentification
-- SSO OIDC avec l'adresse mail pro (fournisseur : Microsoft Entra ID ).
+- SSO OIDC avec l'adresse mail pro (fournisseur : Microsoft Entra ID, locataire de l'entreprise uniquement).
+  Page de connexion : bouton « Se connecter avec Microsoft » (redirection vers Microsoft, retour sur `/login`) ; un
+  compte Microsoft refusé par le back (hors domaine) voit un message et peut changer de compte. Déconnexion = fin de
+  session Microsoft aussi. Session limitée à l'onglet (poste partagé).
 - Seuls les emails du domaine `@[DOMAINE]` sont acceptés.
 - Premier login → création automatique du user en EMPLOYEE.
 - Profil `dev` : login simulé, sans SSO.
