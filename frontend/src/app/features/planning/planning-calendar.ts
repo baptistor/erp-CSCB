@@ -34,7 +34,6 @@ import {
   cancelAbsence,
   cancelOvertime,
   declareOvertime,
-  getMyBalance,
   getPlanning,
   requestAbsence,
 } from '../../api/functions';
@@ -49,6 +48,7 @@ import { Draft, draftAt, draftError, draftFromSelection, draftHours, MyDay } fro
 import { OvertimeDialog, OvertimeDialogData } from './overtime-dialog';
 import { PeopleStore } from './people-store';
 import { HolidayWarningBanner } from '../../shared/holiday-warning-banner';
+import { MyBalanceStore } from '../../shared/my-balance';
 import { DaysSelection, GridPick, WeekGrid } from './week-grid';
 import { toMinutes, toTime, weekDays } from './week-grid-layout';
 
@@ -242,7 +242,8 @@ export class PlanningCalendar implements OnInit {
   protected readonly preview = signal<(MonthPreview & { x: number; y: number; above: boolean }) | null>(null);
   /** Plage à placer (absence ou heures sup), avant validation. */
   protected readonly draft = signal<Draft | null>(null);
-  private readonly available = signal<number | null>(null);
+  private readonly myBalance = inject(MyBalanceStore);
+  private readonly available = this.myBalance.available;
 
   /** Lundi → samedi : le centre est fermé le dimanche (spec §1). */
   protected readonly days = computed(() => weekDays(this.anchor()).slice(0, 6));
@@ -327,7 +328,7 @@ export class PlanningCalendar implements OnInit {
 
   ngOnInit(): void {
     void this.store.load().catch((error) => this.notify(errorMessage(error, 'Impossible de charger les employés')));
-    void this.loadBalance();
+    void this.myBalance.load();
   }
 
   protected shift(direction: 1 | -1): void {
@@ -674,15 +675,7 @@ export class PlanningCalendar implements OnInit {
   private refresh(): void {
     this.weekPlanning.reload();
     this.calendar()?.getApi().refetchEvents();
-    void this.loadBalance();
-  }
-
-  private async loadBalance(): Promise<void> {
-    try {
-      this.available.set((await this.api.invoke(getMyBalance)).available);
-    } catch {
-      this.available.set(null);
-    }
+    void this.myBalance.load();
   }
 
   private notify(message: string): void {

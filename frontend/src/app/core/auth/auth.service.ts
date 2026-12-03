@@ -50,7 +50,7 @@ export class AuthService {
   logout(): void {
     this.currentUser.set(null);
     if (environment.auth.mode === 'microsoft') {
-      void this.microsoft.logout();
+      void this.microsoft.logout().finally(() => this.router.navigate(['/login']));
       return;
     }
     this.setDevEmail(null);

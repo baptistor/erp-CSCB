@@ -41,6 +41,12 @@ export type { AdminDeclareOvertime$Params as AdminDeclareOvertime$Params } from 
 export { adminDeclareOvertime as adminDeclareOvertime } from './fn/admin/admin-declare-overtime';
 export type { DecideAbsence$Params as DecideAbsence$Params } from './fn/admin/decide-absence';
 export { decideAbsence as decideAbsence } from './fn/admin/decide-absence';
+export type { GetAdminUsers$Params as GetAdminUsers$Params } from './fn/admin/get-admin-users';
+export { getAdminUsers as getAdminUsers } from './fn/admin/get-admin-users';
+export type { DeleteUser$Params as DeleteUser$Params } from './fn/admin/delete-user';
+export { deleteUser as deleteUser } from './fn/admin/delete-user';
+export type { UpdateUserRole$Params as UpdateUserRole$Params } from './fn/admin/update-user-role';
+export { updateUserRole as updateUserRole } from './fn/admin/update-user-role';
 export type { GetUserBalance$Params as GetUserBalance$Params } from './fn/admin/get-user-balance';
 export { getUserBalance as getUserBalance } from './fn/admin/get-user-balance';
 export type { AdjustBalance$Params as AdjustBalance$Params } from './fn/admin/adjust-balance';

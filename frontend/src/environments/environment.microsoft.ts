@@ -7,8 +7,8 @@ import { AuthConfig } from './auth-config';
 export const environment: { auth: AuthConfig } = {
   auth: {
     mode: 'microsoft',
-    clientId: '00000000-0000-0000-0000-000000000000',
-    tenantId: '00000000-0000-0000-0000-000000000000',
-    apiScope: 'api://00000000-0000-0000-0000-000000000000/access_as_user',
+    clientId: '6c4d3d37-583b-45aa-b9ea-be45f78b6f3a',
+    tenantId: 'c91e35e9-a21c-4e6a-888c-5ca25fcce0c5',
+    apiScope: 'api://6c4d3d37-583b-45aa-b9ea-be45f78b6f3a/access_as_user',
   },
 };

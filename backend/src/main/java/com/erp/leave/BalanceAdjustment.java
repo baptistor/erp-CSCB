@@ -28,7 +28,7 @@ public class BalanceAdjustment {
 	@Column(nullable = false)
 	private String reason;
 
-	@Column(nullable = false)
+	/** Admin qui l'a saisi (null s'il a été supprimé depuis). */
 	private Long createdBy;
 
 	@Column(nullable = false, updatable = false)

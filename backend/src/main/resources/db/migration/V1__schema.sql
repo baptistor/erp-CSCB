@@ -1,5 +1,7 @@
 -- Schéma de l'ERP plannings / congés / heures sup (cf. docs/SPEC.md).
 -- Les heures se comptent au pas de 0,25 h. Statut d'une demande : PENDING → APPROVED / REJECTED / CANCELLED.
+-- Supprimer un utilisateur (employé) supprime toutes ses données (ON DELETE CASCADE) ; les traces laissées en tant
+-- qu'admin sur les données des autres (décisions, saisies, validation du calendrier) restent, sans auteur (SET NULL).
 
 -- Utilisateurs (créés au premier login SSO ; le premier admin vient de la configuration)
 CREATE TABLE app_user (
@@ -18,7 +20,7 @@ CREATE UNIQUE INDEX ux_app_user_email ON app_user (lower(email));
 -- Classique : matin (fin ≤ 12h30) + après-midi (début ≥ 13h30). Vacances : une seule plage (morning_*), sans pause.
 CREATE TABLE typical_day (
     id              BIGSERIAL PRIMARY KEY,
-    user_id         BIGINT      NOT NULL REFERENCES app_user (id),
+    user_id         BIGINT      NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
     week_type       VARCHAR(10) NOT NULL CHECK (week_type IN ('CLASSIC', 'HOLIDAY')),
     day_of_week     SMALLINT    NOT NULL CHECK (day_of_week BETWEEN 1 AND 7),
     morning_start   TIME,
@@ -44,7 +46,7 @@ CREATE TABLE school_holiday_week (
 CREATE TABLE school_holiday_calendar (
     id              SMALLINT PRIMARY KEY CHECK (id = 1),
     validated_until DATE,
-    validated_by    BIGINT REFERENCES app_user (id),
+    validated_by    BIGINT REFERENCES app_user (id) ON DELETE SET NULL,
     validated_at    TIMESTAMPTZ
 );
 INSERT INTO school_holiday_calendar (id) VALUES (1);
@@ -52,7 +54,7 @@ INSERT INTO school_holiday_calendar (id) VALUES (1);
 -- Heures sup posées sur le planning (plage d'un jour) ; created_by = admin qui les a saisies (acceptées d'office)
 CREATE TABLE overtime_request (
     id            BIGSERIAL PRIMARY KEY,
-    user_id       BIGINT       NOT NULL REFERENCES app_user (id),
+    user_id       BIGINT       NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
     work_date     DATE         NOT NULL,
     start_time    TIME         NOT NULL,
     end_time      TIME         NOT NULL,
@@ -60,8 +62,8 @@ CREATE TABLE overtime_request (
     reason        TEXT         NOT NULL,
     status        VARCHAR(20)  NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')),
     admin_comment TEXT,
-    created_by    BIGINT REFERENCES app_user (id),
-    decided_by    BIGINT REFERENCES app_user (id),
+    created_by    BIGINT REFERENCES app_user (id) ON DELETE SET NULL,
+    decided_by    BIGINT REFERENCES app_user (id) ON DELETE SET NULL,
     decided_at    TIMESTAMPTZ,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT ck_overtime_time_range CHECK (end_time > start_time),
@@ -73,7 +75,7 @@ CREATE INDEX ix_overtime_date ON overtime_request (work_date);
 -- Absences : récup d'heures sup ou sans solde ; plage horaire sur un jour, ou journées entières (heures null)
 CREATE TABLE absence_request (
     id            BIGSERIAL PRIMARY KEY,
-    user_id       BIGINT       NOT NULL REFERENCES app_user (id),
+    user_id       BIGINT       NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
     type          VARCHAR(20)  NOT NULL CHECK (type IN ('RECUP_HEURES_SUP', 'SANS_SOLDE')),
     start_date    DATE         NOT NULL,
     end_date      DATE         NOT NULL,
@@ -83,7 +85,7 @@ CREATE TABLE absence_request (
     comment       TEXT,
     status        VARCHAR(20)  NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')),
     admin_comment TEXT,
-    decided_by    BIGINT REFERENCES app_user (id),
+    decided_by    BIGINT REFERENCES app_user (id) ON DELETE SET NULL,
     decided_at    TIMESTAMPTZ,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT ck_absence_dates CHECK (end_date >= start_date),
@@ -98,10 +100,10 @@ CREATE INDEX ix_absence_dates ON absence_request (start_date, end_date);
 -- Ajustements de solde saisis par un admin (+/− heures)
 CREATE TABLE balance_adjustment (
     id         BIGSERIAL PRIMARY KEY,
-    user_id    BIGINT       NOT NULL REFERENCES app_user (id),
+    user_id    BIGINT       NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
     hours      NUMERIC(6,2) NOT NULL,
     reason     TEXT         NOT NULL,
-    created_by BIGINT       NOT NULL REFERENCES app_user (id),
+    created_by BIGINT       REFERENCES app_user (id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ  NOT NULL DEFAULT now(),
     CONSTRAINT ck_adjustment_hours CHECK (hours <> 0 AND hours * 4 = trunc(hours * 4))
 );

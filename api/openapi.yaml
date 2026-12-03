@@ -486,6 +486,84 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: Tous les comptes, avec rôle et date de première connexion (ADMIN)
+      responses:
+        '200':
+          description: Comptes triés par nom puis prénom
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    delete:
+      operationId: deleteUser
+      tags: [admin]
+      summary: Supprime définitivement un employé et toutes ses données (ADMIN)
+      description: "Rôle EMPLOYEE uniquement (409 pour un admin : retirer d'abord son rôle). Supprime ses semaines type, heures sup, absences et ajustements de solde."
+      responses:
+        '204':
+          description: Supprimé
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/users/{userId}/role:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    put:
+      operationId: updateUserRole
+      tags: [admin]
+      summary: Passe un compte admin ou lui retire le rôle admin (ADMIN)
+      description: "409 si c'est son propre compte, ou si cela retirerait le dernier admin."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleInput'
+      responses:
+        '200':
+          description: Compte mis à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /admin/users/{userId}/balance:
     parameters:
       - name: userId
@@ -619,6 +697,31 @@ components:
           type: [string, 'null']
         lastName:
           type: [string, 'null']
+    AdminUser:
+      type: object
+      required: [id, email, role, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        role:
+          $ref: '#/components/schemas/Role'
+        createdAt:
+          type: string
+          format: date-time
+          description: Première connexion (création du compte)
+    RoleInput:
+      type: object
+      required: [role]
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
     LocalTime:
       type: string
       description: Heure locale (Europe/Paris), HH:mm

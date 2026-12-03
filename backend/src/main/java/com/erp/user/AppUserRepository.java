@@ -1,5 +1,6 @@
 package com.erp.user;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,5 +17,10 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select u from AppUser u where u.id = :id")
 	Optional<AppUser> lockById(Long id);
+
+	/** Verrouille tous les admins : deux retraits de rôle simultanés ne peuvent pas supprimer le dernier admin. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select u from AppUser u where u.role = com.erp.user.Role.ADMIN")
+	List<AppUser> lockAdmins();
 
 }

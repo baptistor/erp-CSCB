@@ -83,7 +83,10 @@ export class MicrosoftLogin implements OnInit {
     }
   }
 
-  protected switchAccount(): void {
-    void this.microsoft.logout();
+  /** Oublie le compte refusé et propose de choisir un autre compte Microsoft. */
+  protected async switchAccount(): Promise<void> {
+    await this.microsoft.logout();
+    this.refused.set(null);
+    await this.login();
   }
 }

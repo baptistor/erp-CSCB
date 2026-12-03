@@ -65,10 +65,14 @@ export class MicrosoftAuth {
     }
   }
 
-  /** Déconnexion Microsoft (fin de session côté Microsoft aussi). */
+  /**
+   * Déconnexion de l'appli uniquement : oublie le compte et ses jetons, sans fermer la session Microsoft du navigateur
+   * (pas de mot de passe ni double authentification à redemander pour se reconnecter).
+   */
   async logout(): Promise<void> {
     const client = this.require();
-    await client.logoutRedirect({ account: client.getActiveAccount() });
+    await client.clearCache({ account: client.getActiveAccount() });
+    client.setActiveAccount(null);
   }
 
   private require(): IPublicClientApplication {

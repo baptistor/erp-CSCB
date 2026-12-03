@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -9,6 +9,8 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { PeopleFilter } from '../../features/planning/people-filter';
 import { HolidayCalendarStore } from '../../shared/holiday-calendar';
+import { balanceLabel, MyBalanceStore } from '../../shared/my-balance';
+import { formatHours } from '../../shared/requests';
 import { AuthService } from '../auth/auth.service';
 
 interface NavItem {
@@ -37,6 +39,15 @@ const isPlanning = (url: string) => url.split(/[?#]/)[0] === '/planning';
     <mat-toolbar class="topbar">
       <span class="brand">Plannings &amp; congés</span>
       <span class="spacer"></span>
+      @if (onPlanning() && balance(); as b) {
+        <span class="balance" [title]="balanceTitle()">
+          <mat-icon>more_time</mat-icon>
+          <span>Mon solde d'heures sup : <strong>{{ b.text }}</strong></span>
+          @if (b.detail) {
+            <span class="available">· {{ b.detail }}</span>
+          }
+        </span>
+      }
       <span class="user">
         {{ auth.displayName() }}
         @if (auth.isAdmin()) {
@@ -85,6 +96,14 @@ const isPlanning = (url: string) => url.split(/[?#]/)[0] === '/planning';
     .topbar { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .topbar button { color: inherit; }
     .spacer { flex: 1; }
+    /* solde centré dans la barre, quelle que soit la largeur du titre et du nom */
+    .topbar { position: relative; }
+    .balance { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+      padding: 6px 18px 6px 12px; border-radius: 22px; background: rgba(255, 255, 255, 0.16);
+      font: var(--mat-sys-title-medium); font-size: 18px; white-space: nowrap; }
+    .balance strong { font-size: 20px; }
+    .balance mat-icon { font-size: 24px; width: 24px; height: 24px; }
+    .balance .available { opacity: 0.85; }
     .user { font: var(--mat-sys-body-medium); margin-right: 8px; display: flex; align-items: center; gap: 8px; }
     .badge { font: var(--mat-sys-label-small); padding: 2px 8px; border-radius: 8px;
       background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
@@ -104,6 +123,18 @@ const isPlanning = (url: string) => url.split(/[?#]/)[0] === '/planning';
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly holidays = inject(HolidayCalendarStore);
+  private readonly myBalance = inject(MyBalanceStore);
+  protected readonly balance = computed(() => {
+    const b = this.myBalance.balance();
+    return b ? balanceLabel(b) : null;
+  });
+  protected readonly balanceTitle = computed(() => {
+    const b = this.myBalance.balance();
+    if (!b) return '';
+    const pending = b.balance - b.available;
+    return "Heures sup acceptées, moins les récupérations acceptées, plus les ajustements de l'admin" +
+      (pending > 0 ? ` ; ${formatHours(pending)} déjà demandées en récupération (en attente)` : '');
+  });
   private readonly router = inject(Router);
 
   /** La liste des emplois du temps affichés n'apparaît dans le menu que sur l'écran Planning. */
@@ -121,5 +152,6 @@ export class Shell {
   protected readonly adminNav: NavItem[] = [
     { path: '/admin/validations', label: 'Validations', icon: 'fact_check' },
     { path: '/admin/plannings', label: 'Plannings', icon: 'edit_calendar' },
+    { path: '/admin/utilisateurs', label: 'Utilisateurs', icon: 'group' },
   ];
 }

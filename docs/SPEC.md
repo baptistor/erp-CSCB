@@ -6,13 +6,27 @@ pas listé ici est HORS V1.
 ## Rôles
 - **EMPLOYEE** : voit le planning de tous, gère ses propres demandes.
 - **ADMIN** : tout ce que fait EMPLOYEE + valide/refuse les demandes + édite les plannings.
-Le rôle est stocké en base (table `app_user`). Le premier admin est inséré par migration.
+Le rôle est stocké en base (table `app_user`) et relu à chaque requête (un changement s'applique tout de suite).
+Le premier admin est inséré par migration, d'après la configuration (`APP_INITIAL_ADMIN_EMAIL`), à la création de la
+base uniquement.
+
+### Gestion des utilisateurs (ADMIN, écran Utilisateurs)
+- Liste de tous les comptes : nom, adresse, rôle, date de première connexion (un compte est créé à sa première
+  connexion).
+- **Passer admin / retirer le rôle admin** d'un autre compte, après confirmation. Un admin ne change jamais son propre
+  rôle, et il reste toujours au moins un admin.
+- **Supprimer un employé** (rôle EMPLOYEE uniquement ; un admin doit d'abord perdre son rôle), après confirmation :
+  suppression définitive du compte et de toutes ses données (semaines type, heures sup, absences, ajustements de solde).
+  Les traces laissées par ce compte en tant qu'ancien admin (décisions, saisies) restent, sans auteur.
+  S'il se reconnecte (compte Microsoft encore autorisé), un nouveau compte vierge est créé : pour un départ, retirer
+  aussi l'accès dans Entra ID.
 
 ## Authentification
 - SSO OIDC avec l'adresse mail pro (fournisseur : Microsoft Entra ID, locataire de l'entreprise uniquement).
   Page de connexion : bouton « Se connecter avec Microsoft » (redirection vers Microsoft, retour sur `/login`) ; un
-  compte Microsoft refusé par le back (hors domaine) voit un message et peut changer de compte. Déconnexion = fin de
-  session Microsoft aussi. Session limitée à l'onglet (poste partagé).
+  compte Microsoft refusé par le back (hors domaine) voit un message et peut changer de compte. Déconnexion = de
+  l'appli seulement (la session Microsoft du navigateur reste ouverte : pas de mot de passe ni double authentification
+  à la reconnexion ; choix du compte proposé). Session de l'appli limitée à l'onglet.
 - Seuls les emails du domaine `@[DOMAINE]` sont acceptés.
 - Premier login → création automatique du user en EMPLOYEE.
 - Profil `dev` : login simulé, sans SSO.
@@ -168,6 +182,9 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 - L'admin peut saisir un ajustement (+/− heures, motif), ex. reprise du solde existant au démarrage.
 - Solde et historique des mouvements (heures sup, récup, ajustements) consultables **uniquement par l'admin**
   (`/admin/plannings`, onglet Soldes). L'employé voit son disponible pour une récup dans la fenêtre de demande d'absence.
+- Chacun voit **son propre solde** dans l'en-tête de la page Planning (« Mon solde d'heures sup : 4 h »), suivi du
+  disponible s'il diffère (« · 2 h disponibles », récups en attente) ; détail du calcul au survol. Mis à jour après
+  chaque demande posée ou annulée.
 
 ### 4. Notifications email (à implémenter : module mail pas encore développé)
 - Demande créée → mail aux admins.
@@ -180,6 +197,7 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 - `/planning` — planning (page d'accueil) : choix des emplois du temps affichés (menu de gauche), vues Semaine / Mois,
   pose des absences et des heures sup ; onglet « Mes horaires types » (classique / vacances scolaires)
 - `/admin/validations` — demandes PENDING (avec la plage horaire des heures sup), accepter/refuser
+- `/admin/utilisateurs` — comptes, rôles (passer admin / retirer admin), suppression d'un employé
 - `/admin/plannings` — semaines type (classique / vacances), semaines de vacances scolaires (calendrier annuel, clic
   ou Maj + clic pour une période, validation du calendrier), contrat de chaque employé, ajustements de solde
   et historique des soldes (pas de calendrier éditable dans cet écran)

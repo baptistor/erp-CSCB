@@ -67,6 +67,14 @@ public class AppUser {
 		return role;
 	}
 
+	public void setRole(Role role) {
+		this.role = role;
+	}
+
+	public OffsetDateTime getCreatedAt() {
+		return createdAt;
+	}
+
 	public BigDecimal getWeeklyHours() {
 		return weeklyHours;
 	}
