@@ -1,0 +1,5 @@
+# HTTPS automatique (Let's Encrypt) pour le domaine défini dans prod.env
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:80
+}
