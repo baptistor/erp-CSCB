@@ -5,7 +5,7 @@ import { adminGuard, authGuard } from './core/auth/guards';
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Connexion',
+    title: 'Plannings & congés CSCB',
     loadComponent: () =>
       environment.auth.mode === 'microsoft'
         ? import('./core/auth/microsoft-login').then((m) => m.MicrosoftLogin)
@@ -19,8 +19,9 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'planning' },
       {
         path: 'planning',
-        title: 'Planning',
-        loadComponent: () => import('./features/planning/planning-page').then((m) => m.PlanningPage),
+        title: 'Plannings & congés CSCB',
+        loadComponent: () =>
+          import('./features/planning/planning-page').then((m) => m.PlanningPage),
       },
       {
         path: 'admin',

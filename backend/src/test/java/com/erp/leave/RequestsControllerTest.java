@@ -361,6 +361,18 @@ class RequestsControllerTest {
 	}
 
 	@Test
+	void soldesDeTous_reserveALAdmin() throws Exception {
+		json(post("/api/admin/users/" + aliceId + "/overtime-requests"), overtimeAt(TUE, "18:00", "20:00"), ADMIN)
+			.andExpect(status().isCreated());
+		mvc.perform(get("/api/admin/balances")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/admin/balances").header("X-Dev-User", ALICE)).andExpect(status().isForbidden());
+		mvc.perform(get("/api/admin/balances").header("X-Dev-User", ADMIN))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[?(@.userId == " + aliceId + ")].balance").value(2.0))
+			.andExpect(jsonPath("$[?(@.userId == " + aliceId + ")].available").value(2.0));
+	}
+
+	@Test
 	void admin_neSAjoutePasSesPropresHeuresSup_400() throws Exception {
 		long adminId = jdbc.queryForObject("select id from app_user where email = ?", Long.class, ADMIN);
 		json(post("/api/admin/users/" + adminId + "/overtime-requests"), overtimeAt(SAT, "10:00", "12:00"), ADMIN)

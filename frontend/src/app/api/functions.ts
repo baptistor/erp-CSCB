@@ -3,6 +3,10 @@
 
 export type { GetMe$Params as GetMe$Params } from './fn/me/get-me';
 export { getMe as getMe } from './fn/me/get-me';
+export type { UpdateMyColor$Params as UpdateMyColor$Params } from './fn/me/update-my-color';
+export { updateMyColor as updateMyColor } from './fn/me/update-my-color';
+export type { GetAppConfig$Params as GetAppConfig$Params } from './fn/me/get-app-config';
+export { getAppConfig as getAppConfig } from './fn/me/get-app-config';
 export type { GetUsers$Params as GetUsers$Params } from './fn/users/get-users';
 export { getUsers as getUsers } from './fn/users/get-users';
 export type { GetPlanning$Params as GetPlanning$Params } from './fn/planning/get-planning';
@@ -21,16 +25,8 @@ export type { GetSchoolHolidayCalendar$Params as GetSchoolHolidayCalendar$Params
 export { getSchoolHolidayCalendar as getSchoolHolidayCalendar } from './fn/schedule/get-school-holiday-calendar';
 export type { ValidateSchoolHolidayCalendar$Params as ValidateSchoolHolidayCalendar$Params } from './fn/schedule/validate-school-holiday-calendar';
 export { validateSchoolHolidayCalendar as validateSchoolHolidayCalendar } from './fn/schedule/validate-school-holiday-calendar';
-export type { GetMyBalance$Params as GetMyBalance$Params } from './fn/requests/get-my-balance';
-export { getMyBalance as getMyBalance } from './fn/requests/get-my-balance';
-export type { DeclareOvertime$Params as DeclareOvertime$Params } from './fn/requests/declare-overtime';
-export { declareOvertime as declareOvertime } from './fn/requests/declare-overtime';
-export type { CancelOvertime$Params as CancelOvertime$Params } from './fn/requests/cancel-overtime';
-export { cancelOvertime as cancelOvertime } from './fn/requests/cancel-overtime';
-export type { RequestAbsence$Params as RequestAbsence$Params } from './fn/requests/request-absence';
-export { requestAbsence as requestAbsence } from './fn/requests/request-absence';
-export type { CancelAbsence$Params as CancelAbsence$Params } from './fn/requests/cancel-absence';
-export { cancelAbsence as cancelAbsence } from './fn/requests/cancel-absence';
+export type { GetAllBalances$Params as GetAllBalances$Params } from './fn/admin/get-all-balances';
+export { getAllBalances as getAllBalances } from './fn/admin/get-all-balances';
 export type { GetPendingRequests$Params as GetPendingRequests$Params } from './fn/admin/get-pending-requests';
 export { getPendingRequests as getPendingRequests } from './fn/admin/get-pending-requests';
 export type { DecideOvertime$Params as DecideOvertime$Params } from './fn/admin/decide-overtime';
@@ -51,3 +47,13 @@ export type { GetUserBalance$Params as GetUserBalance$Params } from './fn/admin/
 export { getUserBalance as getUserBalance } from './fn/admin/get-user-balance';
 export type { AdjustBalance$Params as AdjustBalance$Params } from './fn/admin/adjust-balance';
 export { adjustBalance as adjustBalance } from './fn/admin/adjust-balance';
+export type { GetMyBalance$Params as GetMyBalance$Params } from './fn/requests/get-my-balance';
+export { getMyBalance as getMyBalance } from './fn/requests/get-my-balance';
+export type { DeclareOvertime$Params as DeclareOvertime$Params } from './fn/requests/declare-overtime';
+export { declareOvertime as declareOvertime } from './fn/requests/declare-overtime';
+export type { CancelOvertime$Params as CancelOvertime$Params } from './fn/requests/cancel-overtime';
+export { cancelOvertime as cancelOvertime } from './fn/requests/cancel-overtime';
+export type { RequestAbsence$Params as RequestAbsence$Params } from './fn/requests/request-absence';
+export { requestAbsence as requestAbsence } from './fn/requests/request-absence';
+export type { CancelAbsence$Params as CancelAbsence$Params } from './fn/requests/cancel-absence';
+export { cancelAbsence as cancelAbsence } from './fn/requests/cancel-absence';

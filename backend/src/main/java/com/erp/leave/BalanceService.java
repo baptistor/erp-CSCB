@@ -17,6 +17,7 @@ import com.erp.common.Hours;
 import com.erp.common.RequestStatus;
 import com.erp.leave.LeaveDtos.AdjustmentInput;
 import com.erp.leave.LeaveDtos.BalanceDto;
+import com.erp.leave.LeaveDtos.UserBalanceDto;
 import com.erp.leave.LeaveDtos.MovementDto;
 import com.erp.leave.LeaveDtos.MovementKind;
 import com.erp.overtime.OvertimeRequestRepository;
@@ -59,6 +60,12 @@ public class BalanceService {
 	public BigDecimal available(Long userId) {
 		return balance(userId)
 			.subtract(absences.sumHours(userId, AbsenceType.RECUP_HEURES_SUP, RequestStatus.PENDING));
+	}
+
+	/** Solde et disponible de chaque compte (vue d'ensemble de l'admin, alerte au-delà de 40 h). */
+	@Transactional(readOnly = true)
+	public List<UserBalanceDto> all() {
+		return users.findAll().stream().map(u -> new UserBalanceDto(u.getId(), balance(u.getId()), available(u.getId()))).toList();
 	}
 
 	/** Solde et disponible, sans l'historique (vue employé). */

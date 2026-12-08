@@ -40,7 +40,7 @@ public class CurrentUserService {
 		}
 		AppUser user = users.findByEmailIgnoreCase(normalized)
 			.orElseGet(() -> createUser(normalized, firstName, lastName));
-		user.fillNamesIfMissing(firstName, lastName);
+		user.updateNames(firstName, lastName);
 		return AuthenticatedUser.of(user);
 	}
 

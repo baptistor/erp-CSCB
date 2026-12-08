@@ -96,11 +96,14 @@ public class OvertimeService {
 		if (date.getDayOfWeek() == DayOfWeek.SUNDAY) {
 			throw badRequest("Le centre est fermé le dimanche");
 		}
-		if (range.overlaps(TimeRange.BREAK) && schedules.hasBreak(date)) {
-			throw badRequest("Les heures sup ne doivent pas empiéter sur la pause de midi (12:30–13:30)");
-		}
 		users.lockById(userId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employé introuvable"));
+		for (TimeRange pause : schedules.breaks(userId, date)) {
+			if (range.overlaps(pause)) {
+				throw badRequest("Les heures sup ne doivent pas empiéter sur la pause de midi (" + pause.start() + "–"
+						+ pause.end() + ")");
+			}
+		}
 		for (TimeRange typical : schedules.typicalRanges(userId, date)) {
 			if (range.overlaps(typical)) {
 				throw badRequest("Les heures sup ne doivent pas empiéter sur la journée type du "

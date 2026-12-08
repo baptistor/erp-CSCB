@@ -16,8 +16,11 @@ export interface Draft extends MinuteRange {
 export interface MyDay {
   typical: MinuteRange[];
   overtimes: MinuteRange[];
-  /** Semaine de vacances scolaires : pas de pause de midi. */
-  noBreak?: boolean;
+  /**
+   * Pauses du jour : 12:30–13:30 par défaut (semaine classique) ; en semaine de vacances, la pause libre entre ses deux
+   * plages, ou aucune.
+   */
+  breaks?: MinuteRange[];
 }
 
 /** Pause de midi 12:30–13:30, jamais travaillée. */
@@ -33,8 +36,13 @@ const inside = (minute: number, r: MinuteRange) => minute >= r.start && minute <
 const floorQ = (m: number) => Math.floor(m / SNAP_MINUTES) * SNAP_MINUTES;
 const ceilQ = (m: number) => Math.ceil(m / SNAP_MINUTES) * SNAP_MINUTES;
 const label = (r: MinuteRange) => `${toTime(r.start)}–${toTime(r.end)}`;
-/** La pause du jour (aucune en semaine de vacances). */
-const breaks = (day: MyDay): MinuteRange[] => (day.noBreak ? [] : [BREAK_MINUTES]);
+const breaks = (day: MyDay): MinuteRange[] => day.breaks ?? [BREAK_MINUTES];
+
+/** Pauses d'une journée de vacances : l'écart entre deux plages consécutives. */
+export function gapsBetween(ranges: MinuteRange[]): MinuteRange[] {
+  const sorted = [...ranges].sort((a, b) => a.start - b.start);
+  return sorted.slice(1).map((r, i) => ({ start: sorted[i].end, end: r.start })).filter((g) => g.end > g.start);
+}
 
 /** Ce que fait apparaître un clic à cette heure : absence sur ma journée type, heures sup ailleurs, rien dans la pause. */
 export function kindAt(minute: number, day: MyDay): DraftKind | null {
@@ -120,7 +128,8 @@ export function draftError(draft: Draft, day: MyDay, today: string): string | nu
   if (draft.date < addDays(today, -OVERTIME_PAST_DAYS) || draft.date > addDays(today, OVERTIME_FUTURE_DAYS)) {
     return `Les heures sup se posent de ${OVERTIME_PAST_DAYS} jours en arrière à ${OVERTIME_FUTURE_DAYS} jours à l'avance`;
   }
-  if (breaks(day).some((b) => overlaps(draft, b))) return 'Pas sur la pause de midi (12:30–13:30)';
+  const pause = breaks(day).find((b) => overlaps(draft, b));
+  if (pause) return `Pas sur la pause de midi (${label(pause)})`;
   const typical = day.typical.find((r) => overlaps(draft, r));
   if (typical) return `Pas sur la journée type (${label(typical)})`;
   const other = day.overtimes.find((r) => overlaps(draft, r));

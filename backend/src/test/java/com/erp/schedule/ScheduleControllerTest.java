@@ -449,11 +449,29 @@ class ScheduleControllerTest {
 	}
 
 	@Test
-	void vacances_unePlageParJour_400() throws Exception {
-		mvc.perform(json(put("/api/users/" + aliceId + "/schedule"), weeks(days("09:00", "17:00"), days("09:00", "17:00")))
+	void vacances_deuxPlagesAvecPauseLibre() throws Exception {
+		// lundi → vendredi 08:00–11:00 puis 15:00–19:00 (7 h), pause libre de 11:00 à 15:00
+		String split = java.util.stream.IntStream.rangeClosed(1, 7)
+			.mapToObj(d -> "{\"dayOfWeek\": " + d + ", \"morningStart\": " + time(d <= 5 ? "08:00" : null)
+					+ ", \"morningEnd\": " + time(d <= 5 ? "11:00" : null) + ", \"afternoonStart\": "
+					+ time(d <= 5 ? "15:00" : null) + ", \"afternoonEnd\": " + time(d <= 5 ? "19:00" : null) + "}")
+			.collect(java.util.stream.Collectors.joining(","));
+		mvc.perform(json(put("/api/users/" + aliceId + "/schedule"), weeks(days("09:00", "17:00"), split))
+			.header("X-Dev-User", EMPLOYEE))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.holidayDays[0].afternoonStart").value("15:00"));
+		mvc.perform(put("/api/school-holiday-weeks/" + MONDAY).header("X-Dev-User", ADMIN));
+		planningOfMonday().andExpect(jsonPath(aliceOn(MONDAY) + ".startTime", contains("08:00", "15:00")));
+		// en vacances, la pause est celle choisie (11:00–15:00) : pas d'heures sup dedans
+		overtime(MONDAY, "12:00", "13:00").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail", containsString("11:00–15:00")));
+		overtime(MONDAY, "19:00", "20:00").andExpect(status().isCreated());
+		// la 2de plage doit commencer après la fin de la 1re
+		String overlap = split.replace("\"15:00\"", "\"10:00\"");
+		mvc.perform(json(put("/api/users/" + aliceId + "/schedule"), weeks(days("09:00", "17:00"), overlap))
 			.header("X-Dev-User", EMPLOYEE))
 			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.detail", containsString("une seule plage par jour")));
+			.andExpect(jsonPath("$.detail", containsString("après la fin de la 1re")));
 	}
 
 	private static String days(String start, String end) {

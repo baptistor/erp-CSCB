@@ -29,6 +29,8 @@ base uniquement.
   à la reconnexion ; choix du compte proposé). Session de l'appli limitée à l'onglet.
 - Seuls les emails du domaine `@[DOMAINE]` sont acceptés.
 - Premier login → création automatique du user en EMPLOYEE.
+- Prénom et nom repris de Microsoft (`given_name`, `family_name`) **à chaque connexion** : un changement dans
+  Microsoft 365 se reporte dans l'appli (le premier admin créé par migration prend ainsi son vrai nom).
 - Profil `dev` : login simulé, sans SSO.
 
 ## Fonctionnalités V1
@@ -43,6 +45,13 @@ base uniquement.
   collaborateurs, chacun à sa couleur. Soi-même en premier, toujours affiché. Bouton « Tout le monde » / « Seulement moi »
   (agit sur tous, pas seulement sur les résultats de la recherche). Le choix est mémorisé sur le navigateur.
   La liste peut être repliée (repliée par défaut sur petit écran). Couleurs distinctes jusqu'à 12 personnes.
+- **Ma couleur** : une icône palette à droite de son propre nom (« … (moi) ») ouvre une roue de couleurs (teinte selon
+  l'angle, saturation selon la distance au centre), avec aperçu, « Enregistrer » et « Couleur par défaut ». La couleur
+  choisie est enregistrée et **visible par tous** (colonne, blocs, liste) ; sans choix, couleur automatique. Texte posé
+  sur la couleur en noir ou blanc selon sa luminosité.
+- **Signaler un bug** : bandeau en bas du menu de gauche, bouton « Signaler un bug » qui ouvre un nouveau mail dans
+  Outlook sur le web, vers l'adresse de support (`SUPPORT_EMAIL`), objet et corps préremplis (page, utilisateur, date,
+  navigateur). Sans adresse de support configurée, pas de bandeau.
 - **Le centre est fermé le dimanche** : pas de colonne dimanche en vue Semaine, pas de dimanche dans les semaines type,
   aucune heure sup le dimanche (la vue Mois reste inchangée).
 - **Vue Semaine** (par défaut) : grille horaire du lundi au samedi, comme Google Agenda. Chaque jour est découpé en
@@ -87,11 +96,15 @@ Le planning d'un jour donné = la journée type (selon le type de semaine) + les
 
 - **Pause de midi obligatoire : 12h30 – 13h30** en **semaine classique**, pour tous. Aucun horaire, heure sup ou absence
   ne peut y commencer ni y finir, et elle n'est **jamais comptée** comme du temps de travail. Sur le planning : bande
-  neutre, non sélectionnable. **Pas de pause en semaine de vacances scolaires.**
+  neutre, non sélectionnable.
+- **Semaine de vacances scolaires** : pas de pause imposée. Chaque jour, l'employé choisit **une seule plage** ou **deux
+  plages avec une pause entre les deux, à l'heure qu'il veut** (sans contrainte d'horaire). Cette pause n'est pas
+  comptée et on n'y pose pas d'heures sup.
 - **Journée type** (par employé et par jour, lundi → samedi ; dimanche toujours non travaillé) :
   - semaine classique : une période **matin** (fin ≤ 12h30) et une période **après-midi** (début ≥ 13h30), chacune
     facultative. Ni l'une ni l'autre = « non travaillé » ;
-  - semaine de vacances : **une seule plage** (début → fin, sans pause), facultative.
+  - semaine de vacances : une plage (début → fin), ou deux plages séparées par une pause libre (fin de la 1re <
+    début de la 2de), facultatif.
 - **Deux semaines type par employé** : semaine **classique** et semaine de **vacances scolaires**. Même contrat, seuls les
   horaires changent ; chacune respecte les mêmes règles (total = contrat, indicateur vert / rouge / orange).
 - **Semaines de vacances scolaires** : l'ADMIN les marque à l'avance (semaines entières, lundi → dimanche, communes à tous
@@ -137,7 +150,8 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 - **Posées directement sur le planning** (§1) : une plage d'heures sup **est** la demande d'heures sup à l'admin.
 - Champs : date, plage horaire (au quart d'heure), **motif obligatoire** (saisi dans la fenêtre de confirmation) ;
   **nombre d'heures calculé** = durée de la plage.
-- Règles : fin > début ; jamais le dimanche, ni sur la journée type, ni sur la pause de midi (semaines classiques), ni
+- Règles : fin > début ; jamais le dimanche, ni sur la journée type, ni sur la pause (12h30–13h30 en semaine classique ; en
+  semaine de vacances, la pause choisie entre les deux plages), ni
   sur une autre heure sup en attente
   ou acceptée de l'employé ; plusieurs plages par jour possibles, avant ou après la journée type, collées ou non ;
   jour non travaillé : n'importe quelle plage. Date de J−31 (déclaration après coup) à J+62 (à l'avance).
@@ -185,6 +199,8 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 - Chacun voit **son propre solde** dans l'en-tête de la page Planning (« Mon solde d'heures sup : 4 h »), suivi du
   disponible s'il diffère (« · 2 h disponibles », récups en attente) ; détail du calcul au survol. Mis à jour après
   chaque demande posée ou annulée.
+- **Au-delà de 40 h de solde** : symbole ⚠ et pastille orange, avec le message « Au-delà de 40 h, il faut impérativement
+  poser des récupérations ». Pour l'admin, onglet Soldes : ⚠ et heures à côté des employés concernés dans la liste déroulante.
 
 ### 4. Notifications email (à implémenter : module mail pas encore développé)
 - Demande créée → mail aux admins.

@@ -35,11 +35,21 @@ describe('semaine type (matin + après-midi)', () => {
   });
 
   it('semaine de vacances : une seule plage, sans pause (9h–16h = 7 h)', () => {
-    const holiday = (worked: boolean): DayValue => ({ ...day('09:00', '17:00', worked), morningEnd: '16:00' });
+    const holiday = (worked: boolean): DayValue => ({ ...day('09:00', '17:00', worked), morningEnd: '16:00', afternoon: false });
     const days = [1, 2, 3, 4, 5, 6, 7].map((d) => holiday(d <= 5));
     expect(dayError(holiday(true), true)).toBeNull();
     expect(dayMinutes(holiday(true), true)).toBe(420);
     expect(weekOk(days, 35, true)).toBe(true);
     expect(dayError({ ...holiday(true), morningEnd: '08:00' }, true)).not.toBeNull();
+  });
+
+  it('semaine de vacances : deux plages avec une pause libre', () => {
+    const split: DayValue = { morning: true, morningStart: '08:00', morningEnd: '11:00', afternoon: true,
+      afternoonStart: '15:00', afternoonEnd: '19:00' };
+    expect(dayError(split, true)).toBeNull();
+    expect(dayMinutes(split, true)).toBe(420);
+    expect(dayError({ ...split, afternoonStart: '10:30' }, true)).toContain('après la fin de la 1re');
+    // la même journée est aussi valable en semaine classique (matin ≤ 12:30, après-midi ≥ 13:30)
+    expect(dayError(split)).toBeNull();
   });
 });

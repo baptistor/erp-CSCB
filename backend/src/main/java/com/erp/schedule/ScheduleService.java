@@ -87,9 +87,23 @@ public class ScheduleService {
 		}
 	}
 
-	/** Pause de midi ce jour-là : seulement en semaine classique (spec §1). */
-	public boolean hasBreak(LocalDate date) {
-		return holidays.weekTypeOf(date) == WeekType.CLASSIC;
+	/**
+	 * Pauses d'un employé ce jour-là (spec §1) : 12:30–13:30 en semaine classique ; en semaine de vacances, l'écart
+	 * entre ses deux plages s'il en a deux (pause libre), aucune sinon.
+	 */
+	@Transactional(readOnly = true)
+	public List<TimeRange> breaks(Long userId, LocalDate date) {
+		if (holidays.weekTypeOf(date) == WeekType.CLASSIC) {
+			return List.of(TimeRange.BREAK);
+		}
+		List<TimeRange> ranges = typicalRanges(userId, date).stream()
+			.sorted(Comparator.comparing(TimeRange::start))
+			.toList();
+		List<TimeRange> gaps = new ArrayList<>();
+		for (int i = 1; i < ranges.size(); i++) {
+			gaps.add(new TimeRange(ranges.get(i - 1).end(), ranges.get(i).start()));
+		}
+		return gaps;
 	}
 
 	@Transactional(readOnly = true)
@@ -146,12 +160,13 @@ public class ScheduleService {
 				continue;
 			}
 			if (type == WeekType.HOLIDAY) {
-				// vacances : une seule plage, sans pause
+				// vacances : une plage, ou deux plages avec une pause libre entre les deux
 				checkRange(label, morning).ifPresent(errors::add);
-				if (afternoon.worked()) {
-					errors.add(label + " : une seule plage par jour en semaine de vacances (pas de pause)");
+				checkRange(label + " (2de plage)", afternoon).ifPresent(errors::add);
+				if (afternoon.worked() && (!morning.worked() || !afternoon.start().isAfter(morning.end()))) {
+					errors.add(label + " : la 2de plage doit commencer après la fin de la 1re (pause entre les deux)");
 				}
-				total += morning.minutes();
+				total += morning.minutes() + afternoon.minutes();
 				continue;
 			}
 			checkRange(label + " matin", morning).ifPresent(errors::add);

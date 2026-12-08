@@ -55,6 +55,22 @@ class MeControllerJwtTest {
 	}
 
 	@Test
+	void nomReprisDeMicrosoftAChaqueConnexion() throws Exception {
+		// le premier admin, créé par migration sans vrai nom, prend celui de Microsoft
+		token("t-admin-nom", Map.of("email", "admin@exemple.fr", "given_name", "Marie", "family_name", "Dupont"));
+		mvc.perform(get("/api/me").header("Authorization", "Bearer t-admin-nom"))
+			.andExpect(jsonPath("$.firstName").value("Marie"))
+			.andExpect(jsonPath("$.lastName").value("Dupont"))
+			.andExpect(jsonPath("$.role").value("ADMIN"));
+		token("t-nom2", Map.of("preferred_username", "nom.change@exemple.fr", "given_name", "Lea", "family_name", "A"));
+		mvc.perform(get("/api/me").header("Authorization", "Bearer t-nom2"));
+		token("t-nom3", Map.of("preferred_username", "nom.change@exemple.fr", "given_name", "Léa", "family_name", "B"));
+		mvc.perform(get("/api/me").header("Authorization", "Bearer t-nom3"))
+			.andExpect(jsonPath("$.firstName").value("Léa"))
+			.andExpect(jsonPath("$.lastName").value("B"));
+	}
+
+	@Test
 	void emailHorsDomaine_401() throws Exception {
 		token("t-pirate", Map.of("email", "pirate@autre.fr"));
 		mvc.perform(get("/api/me").header("Authorization", "Bearer t-pirate")).andExpect(status().isUnauthorized());

@@ -44,7 +44,7 @@ import { addDays, errorMessage, liveToday, toIsoDate } from '../../shared/dates'
 import { formatHours } from '../../shared/requests';
 import { colorFor, fullName, OVERTIME_COLOR } from '../../shared/user-color';
 import { AbsenceDialog, AbsenceDialogData, AbsenceDialogResult } from './absence-dialog';
-import { Draft, draftAt, draftError, draftFromSelection, draftHours, MyDay } from './draft';
+import { Draft, gapsBetween, draftAt, draftError, draftFromSelection, draftHours, MyDay } from './draft';
 import { OvertimeDialog, OvertimeDialogData } from './overtime-dialog';
 import { PeopleStore } from './people-store';
 import { HolidayWarningBanner } from '../../shared/holiday-warning-banner';
@@ -359,12 +359,16 @@ export class PlanningCalendar implements OnInit {
   private myDay(date: string, planning: Planning | null = this.lastPlanning): MyDay {
     const who = this.targetId();
     const range = (r: { startTime: string; endTime: string }) => ({ start: toMinutes(r.startTime), end: toMinutes(r.endTime) });
+    const typical = (planning?.days ?? []).filter((d) => d.userId === who && d.date === date).map(range);
     return {
-      typical: (planning?.days ?? []).filter((d) => d.userId === who && d.date === date).map(range),
+      typical,
       overtimes: (planning?.overtimes ?? [])
         .filter((o) => o.userId === who && o.date === date && ACTIVE.has(o.status))
         .map(range),
-      noBreak: !!planning?.holidayWeeks.includes(weekDays(parseIso(date))[0]),
+      // vacances : pas de pause imposée, seulement celle choisie entre ses deux plages
+      breaks: planning?.holidayWeeks.includes(weekDays(parseIso(date))[0])
+        ? gapsBetween(typical)
+        : undefined,
     };
   }
 

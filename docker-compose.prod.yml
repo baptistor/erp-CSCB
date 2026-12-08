@@ -34,6 +34,7 @@ services:
       SMTP_PORT: ${SMTP_PORT}
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
 
   frontend:
     build: ./frontend

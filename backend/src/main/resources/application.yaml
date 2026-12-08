@@ -18,6 +18,8 @@ spring:
       initialAdminEmail: ${APP_INITIAL_ADMIN_EMAIL}
 
 app:
+  # Adresse qui reçoit les signalements de bug (bouton « Signaler un bug ») ; vide = pas de bouton
+  support-email: ${SUPPORT_EMAIL:}
   auth:
     # Seuls les emails de ce domaine peuvent se connecter (ex. centre-social.fr)
     allowed-domain: ${APP_ALLOWED_DOMAIN}

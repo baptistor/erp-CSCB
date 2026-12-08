@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Api } from '../../api/api';
-import { getUsers } from '../../api/functions';
+import { getUsers, updateMyColor } from '../../api/functions';
 import { UserSummary } from '../../api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { setUserColors } from '../../shared/user-color';
@@ -53,7 +53,15 @@ export class PeopleStore {
 
   async load(): Promise<void> {
     const users = await this.api.invoke(getUsers);
-    setUserColors(users.map((u) => u.id));
+    setUserColors(users);
+    this.users.set(users);
+  }
+
+  /** Ma couleur (null = automatique), enregistrée côté serveur : visible par tous. */
+  async setMyColor(color: string | null): Promise<void> {
+    const me = await this.api.invoke(updateMyColor, { body: { color } });
+    const users = this.users().map((u) => (u.id === me.id ? me : u));
+    setUserColors(users);
     this.users.set(users);
   }
 

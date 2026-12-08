@@ -38,6 +38,8 @@ public class AppUser {
 	@Column(nullable = false, insertable = false, updatable = false)
 	private OffsetDateTime createdAt;
 
+	private String color;
+
 	protected AppUser() {
 	}
 
@@ -83,14 +85,23 @@ public class AppUser {
 		this.weeklyHours = weeklyHours;
 	}
 
-	/** Complète le nom si le fournisseur d'identité le fournit et qu'il manque en base. */
-	public void fillNamesIfMissing(String firstName, String lastName) {
-		if (this.firstName == null && firstName != null) {
-			this.firstName = firstName;
+	/** Reprend le prénom et le nom fournis par le fournisseur d'identité (à chaque connexion), s'ils sont renseignés. */
+	public void updateNames(String firstName, String lastName) {
+		if (firstName != null && !firstName.isBlank()) {
+			this.firstName = firstName.trim();
 		}
-		if (this.lastName == null && lastName != null) {
-			this.lastName = lastName;
+		if (lastName != null && !lastName.isBlank()) {
+			this.lastName = lastName.trim();
 		}
+	}
+
+	/** Couleur choisie sur le planning (#rrggbb), null = couleur automatique. */
+	public String getColor() {
+		return color;
+	}
+
+	public void setColor(String color) {
+		this.color = color;
 	}
 
 }

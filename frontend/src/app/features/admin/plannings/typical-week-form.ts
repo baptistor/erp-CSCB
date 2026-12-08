@@ -46,16 +46,18 @@ export interface DayValue {
 
 type Week = 'classic' | 'holiday';
 
+const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
 
 /** Le centre est fermé le dimanche : il n'apparaît pas (envoyé non travaillé). */
 const OPEN_DAYS = DAY_LABELS.slice(0, 6);
 
 /**
  * Erreur d'un jour (spec §1) : fin > début ; semaine classique : matin fini à 12:30 au plus tard, après-midi à partir de
- * 13:30 ; semaine de vacances : une seule plage (champs « matin »), sans pause.
+ * 13:30 ; semaine de vacances : une plage (champs « matin »), ou deux plages avec une pause libre entre les deux.
  */
 export function dayError(day: DayValue, holiday = false): string | null {
-  if (holiday) return day.morning ? rangeError(day.morningStart, day.morningEnd) : null;
+  if (holiday) return holidayDayError(day);
   if (day.morning) {
     const error = rangeError(day.morningStart, day.morningEnd);
     if (error) return `Matin : ${error}`;
@@ -69,12 +71,22 @@ export function dayError(day: DayValue, holiday = false): string | null {
   return null;
 }
 
+function holidayDayError(day: DayValue): string | null {
+  if (!day.morning) return null;
+  const first = rangeError(day.morningStart, day.morningEnd);
+  if (first) return `1re plage : ${first}`;
+  if (!day.afternoon) return null;
+  const second = rangeError(day.afternoonStart, day.afternoonEnd);
+  if (second) return `2de plage : ${second}`;
+  return day.afternoonStart > day.morningEnd ? null : 'La 2de plage doit commencer après la fin de la 1re (pause entre les deux)';
+}
+
 /** Durée d'un jour de la semaine type, en minutes, hors pause (0 si non travaillé ou invalide). */
 export function dayMinutes(day: DayValue, holiday = false): number {
   if (dayError(day, holiday)) return 0;
   return (
     (day.morning ? toMinutes(day.morningEnd) - toMinutes(day.morningStart) : 0) +
-    (!holiday && day.afternoon ? toMinutes(day.afternoonEnd) - toMinutes(day.afternoonStart) : 0)
+    (day.afternoon && (!holiday || day.morning) ? toMinutes(day.afternoonEnd) - toMinutes(day.afternoonStart) : 0)
   );
 }
 
@@ -133,7 +145,10 @@ export function weekOk(days: DayValue[], weeklyHours: number | null, holiday = f
           <mat-button-toggle value="holiday">Vacances scolaires</mat-button-toggle>
         </mat-button-toggle-group>
         @if (week() === 'holiday') {
-          <p class="hint">Pas de pause de midi en semaine de vacances : une seule plage par jour.</p>
+          <p class="hint">
+            Pas de pause imposée en semaine de vacances : une seule plage, ou cochez « Pause » pour une 2de plage après une
+            pause à l'heure de votre choix.
+          </p>
         }
 
         @if (status(); as st) {
@@ -146,7 +161,7 @@ export function weekOk(days: DayValue[], weeklyHours: number | null, holiday = f
         <table class="week">
           <thead>
             @if (week() === 'holiday') {
-              <tr><th>Jour</th><th>Horaires (sans pause)</th><th class="num">Durée</th><th></th></tr>
+              <tr><th>Jour</th><th>Horaires</th><th>Pause, puis 2de plage</th><th class="num">Durée</th><th></th></tr>
             } @else {
               <tr><th>Jour</th><th>Matin (jusqu'à 12:30)</th><th>Après-midi (dès 13:30)</th><th class="num">Durée</th><th></th></tr>
             }
@@ -177,6 +192,18 @@ export function weekOk(days: DayValue[], weeklyHours: number | null, holiday = f
                     <span class="off">Non travaillé</span>
                   }
                 </td>
+                } @else {
+                <td>
+                  @if (day.controls.morning.value) {
+                    <mat-checkbox [checked]="day.controls.afternoon.value" (change)="toggleHolidayPause(day, $event.checked)"
+                                  [aria-label]="labels[i] + ' avec une pause'">Pause</mat-checkbox>
+                    @if (day.controls.afternoon.value) {
+                      <input class="time" type="time" step="900" formControlName="afternoonStart" [attr.aria-label]="labels[i] + ' 2de plage début'" />
+                      –
+                      <input class="time" type="time" step="900" formControlName="afternoonEnd" [attr.aria-label]="labels[i] + ' 2de plage fin'" />
+                    }
+                  }
+                </td>
                 }
                 <td class="num">{{ durations()[i] ? duration(durations()[i]) : '—' }}</td>
                 <td class="error">{{ dayErrors()[i] }}</td>
@@ -185,7 +212,7 @@ export function weekOk(days: DayValue[], weeklyHours: number | null, holiday = f
             }
           </tbody>
           <tfoot>
-            <tr><td [attr.colspan]="week() === 'holiday' ? 2 : 3" class="total-label">Total de la semaine{{ week() === 'classic' ? ' (pause non comptée)' : '' }}</td>
+            <tr><td colspan="3" class="total-label">Total de la semaine{{ week() === 'classic' ? ' (pause non comptée)' : '' }}</td>
               <td class="num total">{{ duration(total()) }}</td><td></td></tr>
           </tfoot>
         </table>
@@ -302,6 +329,23 @@ export class TypicalWeekForm implements OnInit {
     }
   }
 
+  /**
+   * Vacances : cocher « Pause » coupe la plage en deux à durée égale (1re plage jusqu'à 12:00, reprise à 13:00) ;
+   * les horaires restent ensuite libres.
+   */
+  protected toggleHolidayPause(day: DayGroup, pause: boolean): void {
+    if (pause) {
+      const { morningStart, morningEnd } = day.getRawValue();
+      const length = toMinutes(morningEnd) - toMinutes(morningStart);
+      const firstEnd = Math.max(toMinutes(morningStart) + 15, Math.min(12 * 60, toMinutes(morningEnd) - 15));
+      const secondStart = firstEnd + 60;
+      const secondEnd = Math.min(24 * 60 - 15, secondStart + Math.max(15, length - (firstEnd - toMinutes(morningStart))));
+      day.patchValue({ morningEnd: hhmm(firstEnd), afternoonStart: hhmm(secondStart), afternoonEnd: hhmm(secondEnd) });
+    }
+    day.controls.afternoon.setValue(pause);
+    day.markAsDirty();
+  }
+
   protected show(week: Week): void {
     this.week.set(week);
   }
@@ -334,7 +378,7 @@ export class TypicalWeekForm implements OnInit {
     return days.map((day, i) => {
       const open = i < OPEN_DAYS.length;
       const morning = open && day.morning;
-      const afternoon = open && !holiday && day.afternoon;
+      const afternoon = open && day.afternoon && (!holiday || morning);
       return {
         dayOfWeek: i + 1,
         morningStart: morning ? day.morningStart : null,

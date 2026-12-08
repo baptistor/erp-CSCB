@@ -12,12 +12,30 @@ export const OVERTIME_COLOR = '#39ff14';
 /** Rang de chaque employé par ancienneté (id croissant) : couleurs stables, toutes distinctes jusqu'à 12 personnes. */
 const ranks = signal<ReadonlyMap<number, number>>(new Map());
 
-export function setUserColors(userIds: number[]): void {
-  ranks.set(new Map([...userIds].sort((a, b) => a - b).map((id, rank) => [id, rank])));
+/** Couleurs choisies par les utilisateurs (spec : ma couleur, visible par tous). */
+const chosen = signal<ReadonlyMap<number, string>>(new Map());
+
+export function setUserColors(users: { id: number; color?: string | null }[]): void {
+  ranks.set(new Map(users.map((u) => u.id).sort((a, b) => a - b).map((id, rank) => [id, rank])));
+  chosen.set(new Map(users.filter((u) => u.color).map((u) => [u.id, u.color!])));
+}
+
+/** Couleur automatique (par ancienneté), utilisée quand l'utilisateur n'en a pas choisi. */
+export function autoColorFor(userId: number): string {
+  return USER_PALETTE[(ranks().get(userId) ?? Math.abs(userId)) % USER_PALETTE.length];
 }
 
 export function colorFor(userId: number): string {
-  return USER_PALETTE[(ranks().get(userId) ?? Math.abs(userId)) % USER_PALETTE.length];
+  return chosen().get(userId) ?? autoColorFor(userId);
+}
+
+/** Texte lisible posé sur une couleur : sombre sur une couleur claire, blanc sinon. */
+export function textOn(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#202124' : '#ffffff';
 }
 
 /** Version éclaircie d'une couleur #rrggbb (mélange avec du blanc), pour les absences. */

@@ -1,5 +1,7 @@
 package com.erp.leave;
 
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,6 +17,7 @@ import com.erp.auth.AuthenticatedUser;
 import com.erp.leave.LeaveDtos.AbsenceRequestDto;
 import com.erp.leave.LeaveDtos.AdjustmentInput;
 import com.erp.leave.LeaveDtos.BalanceDto;
+import com.erp.leave.LeaveDtos.UserBalanceDto;
 import com.erp.leave.LeaveDtos.DecisionInput;
 import com.erp.leave.LeaveDtos.RequestsDto;
 import com.erp.overtime.OvertimeDtos.OvertimeInput;
@@ -72,6 +75,12 @@ public class AdminRequestsController {
 	public AbsenceRequestDto decideAbsence(@AuthenticationPrincipal AuthenticatedUser admin, @PathVariable Long id,
 			@Valid @RequestBody DecisionInput input) {
 		return absences.decide(admin, id, input.approved(), input.comment());
+	}
+
+	@GetMapping("/balances")
+	@PreAuthorize("hasRole('ADMIN')")
+	public List<UserBalanceDto> balances() {
+		return balances.all();
 	}
 
 	@GetMapping("/users/{userId}/balance")

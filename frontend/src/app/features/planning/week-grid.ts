@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { PlanningAbsence, PlanningDay, PlanningOvertime, UserSummary } from '../../api/models';
 import { BREAK } from '../../shared/schedule-rules';
-import { colorFor, fullName, OVERTIME_COLOR, tint } from '../../shared/user-color';
+import { colorFor, fullName, OVERTIME_COLOR, textOn, tint } from '../../shared/user-color';
 import { Draft, moveDraft, resizeDraft } from './draft';
 import {
   blockPosition,
@@ -69,7 +69,7 @@ interface DraftDrag {
             <div class="day-title"><span class="dow">{{ dow(day) }}</span> <span class="num">{{ dayNum(day) }}</span></div>
             <div class="people">
               @for (p of people(); track p.id) {
-                <span class="initials" [style.background]="color(p.id)" [title]="name(p)">{{ init(p) }}</span>
+                <span class="initials" [style.background]="color(p.id)" [style.color]="textOn(color(p.id))" [title]="name(p)">{{ init(p) }}</span>
               }
             </div>
           </div>
@@ -114,7 +114,7 @@ interface DraftDrag {
                 @for (w of work(p.id, day); track w.startTime) {
                   <div class="work" [style.top.%]="pos(w.startTime, w.endTime).top"
                        [style.height.%]="pos(w.startTime, w.endTime).height"
-                       [style.background]="color(p.id)" [title]="workTitle(p, w)">
+                       [style.background]="color(p.id)" [style.color]="textOn(color(p.id))" [title]="workTitle(p, w)">
                     @if (people().length <= 2) {
                       <span class="label">{{ w.startTime }}–{{ w.endTime }}</span>
                     }
@@ -234,7 +234,7 @@ interface DraftDrag {
     .day-col.today { background-color: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent); }
     .day-col .sub { position: absolute; top: 0; bottom: 0; }
     .work { position: absolute; left: 1px; right: 1px; border-radius: 4px; opacity: 0.85; overflow: hidden; }
-    .work .label { display: block; padding: 2px 4px; font: 600 11px/14px sans-serif; color: #fff; }
+    .work .label { display: block; padding: 2px 4px; font: 600 11px/14px sans-serif; color: inherit; }
     /* heures sup : vert fluo pour tout le monde ; en attente = hachurées */
     .overtime { position: absolute; left: 1px; right: 1px; box-sizing: border-box; border-radius: 4px; overflow: hidden;
       background: var(--overtime); border: 1px solid #1f8a0b; }
@@ -339,6 +339,7 @@ export class WeekGrid {
   private draftDrag: DraftDrag | null = null;
 
   protected readonly color = colorFor;
+  protected readonly textOn = textOn;
   protected readonly name = fullName;
   protected readonly init = initials;
   protected readonly time = toTime;

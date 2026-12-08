@@ -1,4 +1,4 @@
-import { draftAt, draftError, draftFromSelection, draftHours, kindAt, moveDraft, MyDay, resizeDraft } from './draft';
+import { draftAt, draftError, draftFromSelection, draftHours, gapsBetween, kindAt, moveDraft, MyDay, resizeDraft } from './draft';
 
 const h = (hours: number) => Math.round(hours * 60);
 /** Journée 9h–12h30 / 13h30–17h, heures sup déjà demandées 18h–19h. */
@@ -65,9 +65,20 @@ describe('plage à placer', () => {
   });
 
   it('semaine de vacances : pas de pause, les heures sup peuvent passer midi', () => {
-    const holiday: MyDay = { typical: [{ start: h(9), end: h(12) }], overtimes: [], noBreak: true };
+    const holiday: MyDay = { typical: [{ start: h(9), end: h(12) }], overtimes: [], breaks: [] };
     expect(kindAt(h(13), holiday)).toBe('overtime');
     expect(draftAt(today, h(13), holiday)).toEqual({ kind: 'overtime', date: today, start: h(13), end: h(14) });
     expect(draftError({ kind: 'overtime', date: today, start: h(12), end: h(14) }, holiday, today)).toBeNull();
+  });
+
+  it('semaine de vacances avec pause libre : rien dans la pause choisie', () => {
+    const typical = [{ start: h(8), end: h(11) }, { start: h(15), end: h(19) }];
+    const day: MyDay = { typical, overtimes: [], breaks: gapsBetween(typical) };
+    expect(gapsBetween(typical)).toEqual([{ start: h(11), end: h(15) }]);
+    expect(kindAt(h(12), day)).toBeNull();
+    expect(kindAt(h(13), { ...day, breaks: [] })).toBe('overtime');
+    expect(draftError({ kind: 'overtime', date: today, start: h(19), end: h(20) }, day, today)).toBeNull();
+    expect(draftError({ kind: 'overtime', date: today, start: h(10), end: h(10.75) }, day, today)).toContain('journée type');
+    expect(draftError({ kind: 'overtime', date: today, start: h(12), end: h(13) }, day, today)).toContain('11:00–15:00');
   });
 });

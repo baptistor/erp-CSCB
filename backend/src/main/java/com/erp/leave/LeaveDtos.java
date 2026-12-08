@@ -60,6 +60,10 @@ public final class LeaveDtos {
 	}
 
 	/** solde = Σ heures sup APPROVED − Σ récup APPROVED + Σ ajustements ; disponible = solde − Σ récup PENDING. */
+	/** Solde d'un compte, sans historique (vue d'ensemble de l'admin). */
+	public record UserBalanceDto(Long userId, BigDecimal balance, BigDecimal available) {
+	}
+
 	public record BalanceDto(BigDecimal balance, BigDecimal available, List<MovementDto> movements) {
 	}
 
