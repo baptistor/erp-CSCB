@@ -90,7 +90,7 @@ const isPlanning = (url: string) => url.split(/[?#]/)[0] === '/planning';
         }
         @if (supportEmail(); as email) {
           <div class="bug">
-            <button mat-stroked-button type="button" (click)="reportBug(email)" title="Ouvre un mail dans Outlook vers le support">
+            <button mat-stroked-button type="button" (click)="reportBug(email)" title="Ouvre un mail vers le support dans votre messagerie">
               <mat-icon>bug_report</mat-icon> Signaler un bug
             </button>
           </div>
@@ -182,7 +182,8 @@ export class Shell {
       date: new Date(),
       browser: navigator.userAgent,
     });
-    window.open(url, '_blank', 'noopener');
+    // mailto : ouvre l'appli mail du poste, sans quitter la page
+    window.location.href = url;
   }
   private readonly router = inject(Router);
 

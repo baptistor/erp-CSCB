@@ -1,4 +1,7 @@
-/** Signaler un bug (spec) : nouveau mail dans Outlook sur le web, vers l'adresse de support, prérempli. */
+/**
+ * Signaler un bug (spec) : lien mailto vers l'adresse de support, prérempli. Ouvre l'appli mail par défaut du poste
+ * (Outlook…), sans dépendre d'une boîte Exchange en ligne.
+ */
 export function bugReportUrl(
   supportEmail: string,
   context: { page: string; user: string; date: Date; browser: string },
@@ -19,7 +22,7 @@ export function bugReportUrl(
     `Date : ${context.date.toLocaleString('fr-FR')}`,
     `Navigateur : ${context.browser}`,
   ].join('\n');
-  const params = new URLSearchParams({ to: supportEmail, subject, body });
-  // URLSearchParams encode les espaces en « + », qu'Outlook affiche tels quels
-  return `https://outlook.office.com/mail/deeplink/compose?${params.toString().replace(/\+/g, '%20')}`;
+  // retours à la ligne en CRLF, comme l'attendent les clients mail ; espaces en %20 (jamais « + »)
+  const encode = (text: string) => encodeURIComponent(text.replace(/\n/g, '\r\n'));
+  return `mailto:${supportEmail}?subject=${encode(subject)}&body=${encode(body)}`;
 }
