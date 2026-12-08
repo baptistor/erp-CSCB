@@ -50,7 +50,7 @@ base uniquement.
   choisie est enregistrée et **visible par tous** (colonne, blocs, liste) ; sans choix, couleur automatique. Texte posé
   sur la couleur en noir ou blanc selon sa luminosité.
 - **Signaler un bug** : bandeau en bas du menu de gauche, bouton « Signaler un bug » qui ouvre un nouveau mail dans
-  Outlook sur le web, vers l'adresse de support (`SUPPORT_EMAIL`), objet et corps préremplis (page, utilisateur, date,
+  la messagerie du poste dans un nouvel onglet (lien mailto, ex. Gmail ou Outlook), vers l'adresse de support (`SUPPORT_EMAIL`), objet et corps préremplis (invitation à joindre une capture d'écran ; page, utilisateur, date,
   navigateur). Sans adresse de support configurée, pas de bandeau.
 - **Le centre est fermé le dimanche** : pas de colonne dimanche en vue Semaine, pas de dimanche dans les semaines type,
   aucune heure sup le dimanche (la vue Mois reste inchangée).
