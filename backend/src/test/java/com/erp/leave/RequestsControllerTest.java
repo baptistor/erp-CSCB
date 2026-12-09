@@ -42,7 +42,8 @@ import com.erp.common.TimeConfig;
  * Semaine type de référence : lundi → vendredi 9h–12h30 / 13h30–18h (8 h), week-end non travaillé. Lundi 4 janvier 2027.
  * Horloge fixée au dimanche 3 janvier 2027 23:30 UTC, soit lundi 4 janvier 00:30 à Paris : « aujourd'hui » = lundi.
  */
-@SpringBootTest
+// la majoration (spec §2 bis) a ses propres tests : ici, crédit = durée
+@SpringBootTest(properties = "app.overtime.majoration-from=2099-01-01")
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
 @RecordApplicationEvents

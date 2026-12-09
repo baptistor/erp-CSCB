@@ -21,6 +21,10 @@ export type { MarkSchoolHolidayWeek$Params as MarkSchoolHolidayWeek$Params } fro
 export { markSchoolHolidayWeek as markSchoolHolidayWeek } from './fn/schedule/mark-school-holiday-week';
 export type { UnmarkSchoolHolidayWeek$Params as UnmarkSchoolHolidayWeek$Params } from './fn/schedule/unmark-school-holiday-week';
 export { unmarkSchoolHolidayWeek as unmarkSchoolHolidayWeek } from './fn/schedule/unmark-school-holiday-week';
+export type { GetClosedDays$Params as GetClosedDays$Params } from './fn/schedule/get-closed-days';
+export { getClosedDays as getClosedDays } from './fn/schedule/get-closed-days';
+export type { UpdateClosures$Params as UpdateClosures$Params } from './fn/schedule/update-closures';
+export { updateClosures as updateClosures } from './fn/schedule/update-closures';
 export type { GetSchoolHolidayCalendar$Params as GetSchoolHolidayCalendar$Params } from './fn/schedule/get-school-holiday-calendar';
 export { getSchoolHolidayCalendar as getSchoolHolidayCalendar } from './fn/schedule/get-school-holiday-calendar';
 export type { ValidateSchoolHolidayCalendar$Params as ValidateSchoolHolidayCalendar$Params } from './fn/schedule/validate-school-holiday-calendar';

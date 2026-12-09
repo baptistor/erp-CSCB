@@ -105,8 +105,8 @@ class AdminUserControllerTest {
 	@Test
 	void supprimerUnEmploye_supprimeToutesSesDonnees() throws Exception {
 		jdbc.update("""
-				insert into overtime_request (user_id, work_date, start_time, end_time, hours, reason, status)
-				values (?, date '2027-01-09', time '10:00', time '12:00', 2, 'test', 'APPROVED')""", otherId);
+				insert into overtime_request (user_id, work_date, start_time, end_time, hours, credited_hours, reason, status)
+				values (?, date '2027-01-09', time '10:00', time '12:00', 2, 2, 'test', 'APPROVED')""", otherId);
 		jdbc.update("""
 				insert into absence_request (user_id, type, start_date, end_date, hours, status)
 				values (?, 'SANS_SOLDE', date '2027-01-11', date '2027-01-11', 7, 'PENDING')""", otherId);
@@ -134,9 +134,9 @@ class AdminUserControllerTest {
 	@Test
 	void ancienAdmin_supprime_sesDecisionsRestentSansAuteur() throws Exception {
 		long decided = jdbc.queryForObject("""
-				insert into overtime_request (user_id, work_date, start_time, end_time, hours, reason, status,
-				                              decided_by, created_by)
-				values (?, date '2027-01-09', time '14:00', time '15:00', 1, 'test', 'APPROVED', ?, ?) returning id""",
+				insert into overtime_request (user_id, work_date, start_time, end_time, hours, credited_hours, reason,
+				                              status, decided_by, created_by)
+				values (?, date '2027-01-09', time '14:00', time '15:00', 1, 1, 'test', 'APPROVED', ?, ?) returning id""",
 				Long.class, employeeId, otherId, otherId);
 		jdbc.update("insert into balance_adjustment (user_id, hours, reason, created_by) values (?, 1, 'x', ?)",
 				employeeId, otherId);

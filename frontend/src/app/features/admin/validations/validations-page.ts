@@ -8,22 +8,22 @@ import { Api } from '../../../api/api';
 import { decideAbsence, decideOvertime, getPendingRequests, getUsers } from '../../../api/functions';
 import { AbsenceRequest, OvertimeRequest, Requests, UserSummary } from '../../../api/models';
 import { errorMessage } from '../../../shared/dates';
-import { ABSENCE_TYPE_LABELS, formatHours } from '../../../shared/requests';
+import { ABSENCE_TYPE_LABELS, creditedSuffix, formatHours } from '../../../shared/requests';
 import { fullName } from '../../../shared/user-color';
 import { DecisionDialog, DecisionDialogData } from './decision-dialog';
 
-/** /admin/validations : demandes PENDING de tous, à approuver ou refuser. */
+/** /admin/demandes : demandes PENDING de tous, à approuver ou refuser. */
 @Component({
   selector: 'app-validations-page',
   imports: [DatePipe, MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1>Validations</h1>
+    <h1>Demandes à valider</h1>
     @if (pending(); as p) {
       <h2>Heures supplémentaires ({{ p.overtimes.length }})</h2>
       @if (p.overtimes.length) {
         <table>
-          <thead><tr><th>Employé</th><th>Date</th><th>Plage</th><th class="num">Heures</th><th>Motif</th><th>Demandée le</th><th></th></tr></thead>
+          <thead><tr><th>Employé</th><th>Date</th><th>Plage</th><th class="num">Heures</th><th class="num">Créditées</th><th>Motif</th><th>Demandée le</th><th></th></tr></thead>
           <tbody>
             @for (o of p.overtimes; track o.id) {
               <tr>
@@ -31,6 +31,7 @@ import { DecisionDialog, DecisionDialogData } from './decision-dialog';
                 <td>{{ o.date | date: 'dd/MM/yyyy' }}</td>
                 <td>{{ o.startTime }}–{{ o.endTime }}</td>
                 <td class="num">{{ hours(o.hours) }}</td>
+                <td class="num" [title]="o.creditDetail ?? 'Sans majoration'">{{ hours(o.creditedHours) }}</td>
                 <td>{{ o.reason }}</td>
                 <td>{{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td class="buttons">
@@ -113,7 +114,7 @@ export class ValidationsPage {
   }
 
   protected async decideOvertime(o: OvertimeRequest, approved: boolean): Promise<void> {
-    const summary = `${this.name(o.userId)} — ${formatHours(o.hours)} d'heures sup le ${o.date.split('-').reverse().join('/')} de ${o.startTime} à ${o.endTime}`;
+    const summary = `${this.name(o.userId)} — ${formatHours(o.hours)} d'heures sup${creditedSuffix(o.hours, o.creditedHours)} le ${o.date.split('-').reverse().join('/')} de ${o.startTime} à ${o.endTime}`;
     const result = await this.confirm(approved, summary);
     if (result) {
       await this.run(() => this.api.invoke(decideOvertime, { id: o.id, body: { approved, comment: result.comment } }), approved);

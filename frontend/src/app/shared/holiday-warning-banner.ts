@@ -14,7 +14,7 @@ import { HolidayCalendarStore } from './holiday-calendar';
       <div class="banner" role="alert">
         <mat-icon>warning</mat-icon>
         <span>{{ warning }}</span>
-        <a mat-button routerLink="/admin/plannings" [queryParams]="{ onglet: 'vacances' }">Valider le calendrier</a>
+        <a mat-button routerLink="/admin/calendrier">Valider le calendrier</a>
       </div>
     }
   `,

@@ -32,3 +32,8 @@ export function quarterHoursValidator(max: number, allowNegative = false): Valid
     return null;
   };
 }
+
+/** Mention des heures créditées si la majoration change le crédit (spec §2 bis) : « (1,1 h créditées) », sinon rien. */
+export function creditedSuffix(hours: number, creditedHours: number): string {
+  return creditedHours === hours ? '' : ` (${formatHours(creditedHours)} créditées)`;
+}

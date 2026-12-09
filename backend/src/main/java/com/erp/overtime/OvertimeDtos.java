@@ -23,11 +23,11 @@ public final class OvertimeDtos {
 
 	public record OvertimeRequestDto(Long id, Long userId, LocalDate date,
 			@JsonFormat(pattern = "HH:mm") LocalTime startTime, @JsonFormat(pattern = "HH:mm") LocalTime endTime,
-			Long createdBy, BigDecimal hours, String reason,
+			Long createdBy, BigDecimal hours, BigDecimal creditedHours, String creditDetail, String reason,
 			RequestStatus status, String adminComment, OffsetDateTime decidedAt, OffsetDateTime createdAt) {
 
 		static OvertimeRequestDto of(OvertimeRequest r) {
-			return new OvertimeRequestDto(r.getId(), r.getUserId(), r.getWorkDate(), r.getStartTime(), r.getEndTime(), r.getCreatedBy(), r.getHours(), r.getReason(),
+			return new OvertimeRequestDto(r.getId(), r.getUserId(), r.getWorkDate(), r.getStartTime(), r.getEndTime(), r.getCreatedBy(), r.getHours(), r.getCreditedHours(), r.getCreditDetail(), r.getReason(),
 					r.getStatus(), r.getAdminComment(), r.getDecidedAt(), r.getCreatedAt());
 		}
 

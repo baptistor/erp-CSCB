@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.erp.auth.AuthenticatedUser;
 import com.erp.leave.BalanceService;
+import com.erp.schedule.ClosureCalendar;
 import com.erp.common.Hours;
 import com.erp.common.RequestStatus;
 import com.erp.common.RequestStatusChanged;
@@ -49,9 +50,16 @@ public class OvertimeService {
 
 	private final BalanceService balances;
 
+	private final OvertimeCreditService credits;
+
+	private final ClosureCalendar closures;
+
 	public OvertimeService(OvertimeRequestRepository requests, ScheduleService schedules, AppUserRepository users,
-			ApplicationEventPublisher events, Clock clock, BalanceService balances) {
+			ApplicationEventPublisher events, Clock clock, BalanceService balances, OvertimeCreditService credits,
+			ClosureCalendar closures) {
+		this.closures = closures;
 		this.balances = balances;
+		this.credits = credits;
 		this.schedules = schedules;
 		this.users = users;
 		this.clock = clock;
@@ -92,6 +100,9 @@ public class OvertimeService {
 		if (!onQuarter(range.start()) || !onQuarter(range.end())) {
 			throw badRequest("Les heures sup se posent au quart d'heure (ex. 18:00, 18:15…)");
 		}
+		closures.closedReason(date).ifPresent(reason -> {
+			throw badRequest("Le centre est fermé le " + date.format(DATE_FR) + " (" + reason + ")");
+		});
 		users.lockById(userId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employé introuvable"));
 		for (TimeRange pause : schedules.breaks(userId, date)) {
@@ -117,6 +128,8 @@ public class OvertimeService {
 		OvertimeRequest request = requests.save(adminId == null
 				? new OvertimeRequest(userId, date, range.start(), range.end(), hours, reason)
 				: OvertimeRequest.approvedBy(adminId, userId, date, range.start(), range.end(), hours, reason));
+		// majoration (spec §2 bis) : toute la semaine est recalculée
+		credits.recalculate(userId, date, date);
 		publish(request);
 		return OvertimeRequestDto.of(request);
 	}
@@ -159,7 +172,7 @@ public class OvertimeService {
 		users.lockById(userId);
 		OvertimeRequest request = lockRequest(id);
 		if (request.getStatus() == RequestStatus.APPROVED) {
-			BigDecimal after = balances.available(userId).subtract(request.getHours());
+			BigDecimal after = balances.available(userId).subtract(request.getCreditedHours());
 			if (after.signum() < 0) {
 				throw new ResponseStatusException(HttpStatus.CONFLICT, "Retrait impossible : ces heures sont déjà "
 						+ "utilisées en récupération (le disponible passerait à " + after.stripTrailingZeros().toPlainString()
@@ -167,6 +180,7 @@ public class OvertimeService {
 			}
 		}
 		request.withdraw(admin.id());
+		credits.recalculate(request.getUserId(), request.getWorkDate(), request.getWorkDate());
 		publish(request);
 		return OvertimeRequestDto.of(request);
 	}
@@ -181,6 +195,7 @@ public class OvertimeService {
 	private OvertimeRequestDto transition(OvertimeRequest request, RequestStatus target, AuthenticatedUser actor,
 			String comment) {
 		request.transition(target, actor.id(), blankToNull(comment));
+		credits.recalculate(request.getUserId(), request.getWorkDate(), request.getWorkDate());
 		publish(request);
 		return OvertimeRequestDto.of(request);
 	}

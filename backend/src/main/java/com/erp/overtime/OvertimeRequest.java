@@ -34,8 +34,16 @@ public class OvertimeRequest {
 	@Column(nullable = false)
 	private LocalDate workDate;
 
+	/** Heures travaillées (durée de la plage). */
 	@Column(nullable = false)
 	private BigDecimal hours;
+
+	/** Heures créditées au solde, majoration comprise (spec §2 bis) ; recalculées avec la semaine. */
+	@Column(nullable = false)
+	private BigDecimal creditedHours;
+
+	/** Détail de la majoration (« 1 h × 1,10 »), null sans majoration (avant la date d'effet). */
+	private String creditDetail;
 
 	@Column(nullable = false)
 	private String reason;
@@ -71,6 +79,7 @@ public class OvertimeRequest {
 		this.startTime = startTime;
 		this.endTime = endTime;
 		this.hours = hours;
+		this.creditedHours = hours;
 		this.reason = reason;
 	}
 
@@ -134,6 +143,20 @@ public class OvertimeRequest {
 
 	public BigDecimal getHours() {
 		return hours;
+	}
+
+	public BigDecimal getCreditedHours() {
+		return creditedHours;
+	}
+
+	public String getCreditDetail() {
+		return creditDetail;
+	}
+
+	/** Heures créditées recalculées (spec §2 bis). */
+	void credit(BigDecimal creditedHours, String creditDetail) {
+		this.creditedHours = creditedHours;
+		this.creditDetail = creditDetail;
 	}
 
 	public String getReason() {

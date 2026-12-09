@@ -79,8 +79,9 @@ public class BalanceService {
 		requireUser(userId);
 		List<MovementDto> movements = new ArrayList<>();
 		overtimes.findByUserIdAndStatusOrderByWorkDateDesc(userId, RequestStatus.APPROVED)
-			.forEach(o -> movements.add(new MovementDto(o.getWorkDate(), MovementKind.OVERTIME, o.getHours(),
+			.forEach(o -> movements.add(new MovementDto(o.getWorkDate(), MovementKind.OVERTIME, o.getCreditedHours(),
 					"Heures sup de " + o.getStartTime() + " à " + o.getEndTime()
+							+ (o.getCreditDetail() == null ? "" : " (" + o.getCreditDetail() + ")")
 							+ (o.getCreatedBy() == null ? "" : " (saisies par l'admin)") + " : " + o.getReason())));
 		absences
 			.findByUserIdAndTypeAndStatusOrderByStartDateDesc(userId, AbsenceType.RECUP_HEURES_SUP,

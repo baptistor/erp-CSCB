@@ -14,7 +14,7 @@ import { PlanningCalendar } from './planning-calendar';
       <mat-tab label="Planning">
         <div class="tab"><app-planning-calendar /></div>
       </mat-tab>
-      <mat-tab label="Mes horaires types">
+      <mat-tab label="Mes horaires">
         <app-typical-week-form [selfOnly]="true" />
       </mat-tab>
     </mat-tab-group>

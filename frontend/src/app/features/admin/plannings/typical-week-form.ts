@@ -11,7 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { map, startWith } from 'rxjs';
 import { Api } from '../../../api/api';
-import { getUsers, getUserSchedule, updateUserSchedule } from '../../../api/functions';
+import { getUserSchedule, updateUserSchedule } from '../../../api/functions';
 import { TypicalDay, UserSchedule, UserSummary } from '../../../api/models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { errorMessage } from '../../../shared/dates';
@@ -115,16 +115,6 @@ export function weekOk(days: DayValue[], weeklyHours: number | null, holiday = f
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (!selfOnly()) {
-      <mat-form-field appearance="outline" class="user">
-        <mat-label>Employé</mat-label>
-        <mat-select [value]="userId()" (valueChange)="select($event)">
-          @for (user of users(); track user.id) {
-            <mat-option [value]="user.id">{{ name(user) }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    }
 
     @if (userId() != null && loaded()) {
       <form [formGroup]="form" (ngSubmit)="save()">
@@ -258,8 +248,9 @@ export class TypicalWeekForm implements OnInit {
 
   /** Mode employé : ses propres horaires uniquement. */
   readonly selfOnly = input(false);
+  /** Admin : salarié dont la fiche est ouverte (spec, fiche salarié → Horaires). */
+  readonly forUser = input<number | null>(null);
 
-  protected readonly users = signal<UserSummary[]>([]);
   protected readonly userId = signal<number | null>(null);
   protected readonly loaded = signal(false);
   protected readonly saving = signal(false);
@@ -311,10 +302,8 @@ export class TypicalWeekForm implements OnInit {
       if (me) void this.select(me.id);
       return;
     }
-    void this.api.invoke(getUsers).then((users) => {
-      this.users.set(users);
-      if (users.length) void this.select(users[0].id);
-    });
+    const userId = this.forUser();
+    if (userId != null) void this.select(userId);
   }
 
   protected async select(userId: number): Promise<void> {

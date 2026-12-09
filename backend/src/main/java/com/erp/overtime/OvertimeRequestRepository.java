@@ -15,7 +15,8 @@ import jakarta.persistence.LockModeType;
 
 public interface OvertimeRequestRepository extends JpaRepository<OvertimeRequest, Long> {
 
-	@Query("select coalesce(sum(o.hours), 0) from OvertimeRequest o where o.userId = :userId and o.status = :status")
+	/** Heures créditées (majoration comprise, spec §2 bis). */
+	@Query("select coalesce(sum(o.creditedHours), 0) from OvertimeRequest o where o.userId = :userId and o.status = :status")
 	BigDecimal sumHours(Long userId, RequestStatus status);
 
 	List<OvertimeRequest> findByUserIdOrderByWorkDateDesc(Long userId);
@@ -35,6 +36,12 @@ public interface OvertimeRequestRepository extends JpaRepository<OvertimeRequest
 			select o from OvertimeRequest o
 			where o.userId = :userId and o.workDate = :date and o.status in :statuses""")
 	List<OvertimeRequest> findPlaced(Long userId, LocalDate date, Collection<RequestStatus> statuses);
+
+	/** Heures sup d'un employé dans les statuts donnés, du {@code from} au {@code to} inclus. */
+	@Query("""
+			select o from OvertimeRequest o
+			where o.userId = :userId and o.workDate >= :from and o.workDate <= :to and o.status in :statuses""")
+	List<OvertimeRequest> findBetween(Long userId, LocalDate from, LocalDate to, Collection<RequestStatus> statuses);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select o from OvertimeRequest o where o.id = :id")

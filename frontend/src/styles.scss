@@ -68,3 +68,17 @@ body {
   min-width: 0; // sans quoi un contenu large (grille du planning) élargit la page au lieu de défiler
 }
 
+/* vue Mois : jour où le centre est fermé (férié, fermeture) — rayures ardoise et « Fermé — motif » */
+.pl-closed {
+  opacity: 1 !important;
+  background: repeating-linear-gradient(135deg, rgba(96, 125, 139, 0.28) 0 8px, rgba(207, 216, 220, 0.75) 8px 16px) !important;
+}
+/* texte « Fermé — motif » (FullCalendar 7 : classes internes générées, on cible la structure) : sous le numéro du jour */
+.pl-closed > div > div {
+  margin: 34px 6px 0 !important;
+  font-style: normal !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  color: #37474f !important;
+  text-align: center;
+}

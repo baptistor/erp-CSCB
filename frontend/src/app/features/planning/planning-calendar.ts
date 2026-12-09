@@ -41,7 +41,7 @@ import { AbsenceInput, Planning, PlanningAbsence, PlanningDay, PlanningOvertime 
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { addDays, errorMessage, liveToday, toIsoDate } from '../../shared/dates';
-import { formatHours } from '../../shared/requests';
+import { creditedSuffix, formatHours } from '../../shared/requests';
 import { colorFor, fullName, OVERTIME_COLOR } from '../../shared/user-color';
 import { AbsenceDialog, AbsenceDialogData, AbsenceDialogResult } from './absence-dialog';
 import { Draft, gapsBetween, draftAt, draftError, draftFromSelection, draftHours, MyDay } from './draft';
@@ -157,7 +157,7 @@ const frDate = (iso: string) => iso.split('-').reverse().join('/');
       <button type="button" class="week-arrow" (click)="shift(-1)" aria-label="Semaine précédente" title="Semaine précédente">
         <svg viewBox="0 0 24 64" aria-hidden="true"><path d="M18 6 L6 32 L18 58" /></svg>
       </button>
-      <app-week-grid [days]="days()" [noBreak]="holidayWeek()" [people]="people()" [planningDays]="weekDaysData()" [overtimes]="weekOvertimes()"
+      <app-week-grid [days]="days()" [closedDays]="closedDays()" [noBreak]="holidayWeek()" [people]="people()" [planningDays]="weekDaysData()" [overtimes]="weekOvertimes()"
                      [absences]="weekAbsences()" [meId]="meId()" [today]="today()"
                      [draft]="draft()" [draftError]="draftProblem()" [draftHoursText]="draftHoursText()"
                      [draftFor]="targetName()" [manageAllOvertimes]="isAdmin()"
@@ -291,6 +291,11 @@ export class PlanningCalendar implements OnInit {
   protected readonly holidayWeek = computed(
     () => this.view() === 'week' && !!this.weekValue()?.holidayWeeks.includes(this.days()[0]),
   );
+  /** Jours fermés de la semaine (fériés, fermetures) → motif ; rien ne s'y pose. */
+  protected readonly closedDays = computed(
+    () => new Map((this.weekValue()?.closedDays ?? []).map((d) => [d.date, d.label] as [string, string])),
+  );
+
   protected readonly weekDaysData = computed(() =>
     (this.weekValue()?.days ?? []).filter((d) => this.peopleIds().has(d.userId)),
   );
@@ -403,6 +408,11 @@ export class PlanningCalendar implements OnInit {
   // ---------- plage à placer (vue Semaine) ----------
 
   protected onPick(pick: GridPick): void {
+    const closed = this.closedDays().get(pick.date);
+    if (closed) {
+      this.notify(`Le centre est fermé ce jour-là (${closed}) : rien ne s'y pose.`);
+      return;
+    }
     const day = this.myDay(pick.date);
     const draft = pick.click
       ? draftAt(pick.date, pick.start, day)
@@ -442,10 +452,10 @@ export class PlanningCalendar implements OnInit {
     try {
       if (forUser != null) {
         const created = await this.api.invoke(adminDeclareOvertime, { userId: forUser, body });
-        this.notify(`${formatHours(created.hours)} d'heures sup ajoutées pour ${this.targetName()} (acceptées)`);
+        this.notify(`${formatHours(created.hours)} d'heures sup ajoutées pour ${this.targetName()}${creditedSuffix(created.hours, created.creditedHours)}, acceptées`);
       } else {
         const created = await this.api.invoke(declareOvertime, { body });
-        this.notify(`${formatHours(created.hours)} d'heures sup demandées — en attente de validation`);
+        this.notify(`${formatHours(created.hours)} d'heures sup demandées${creditedSuffix(created.hours, created.creditedHours)} — en attente de validation`);
       }
       this.draft.set(null);
     } catch (error) {
@@ -502,6 +512,11 @@ export class PlanningCalendar implements OnInit {
   // ---------- absences à la journée ----------
 
   protected onDays(selection: DaysSelection): void {
+    const closed = this.closedDays().get(selection.startDate);
+    if (closed && selection.startDate === selection.endDate) {
+      this.notify(`Le centre est fermé ce jour-là (${closed}) : rien ne s'y pose.`);
+      return;
+    }
     if (this.forUserId() != null) {
       this.notify(`Pour ${this.targetName()}, seules des heures sup se posent (pas d'absence pour autrui).`);
       return;
@@ -665,7 +680,15 @@ export class PlanningCalendar implements OnInit {
         contrastColor: '#00504a',
         extendedProps: { rank: 0 },
       }));
-      return [...holidays, ...days];
+      // centre fermé (fériés, fermetures) : fond rayé avec le motif
+      const closedDays: EventInput[] = planning.closedDays.map((d) => ({
+        title: `Fermé — ${d.label}`,
+        start: d.date,
+        allDay: true,
+        display: 'background',
+        className: 'pl-closed',
+      }));
+      return [...holidays, ...closedDays, ...days];
     } catch (error) {
       this.notify(errorMessage(error, 'Impossible de charger le planning'));
       return [];

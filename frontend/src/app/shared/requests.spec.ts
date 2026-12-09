@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { formatHours, quarterHoursValidator } from './requests';
+import { creditedSuffix, formatHours, quarterHoursValidator } from './requests';
 
 describe('requests helpers', () => {
   it('formate les heures en français', () => {
@@ -26,5 +26,12 @@ describe('requests helpers', () => {
     const v = quarterHoursValidator(999, true);
     expect(v(new FormControl(-12.5))).toBeNull();
     expect(v(new FormControl(0))).toEqual({ quarterHours: true });
+  });
+});
+
+describe('heures créditées', () => {
+  it('affiche la majoration seulement si elle change le crédit', () => {
+    expect(creditedSuffix(1, 1)).toBe('');
+    expect(creditedSuffix(1, 1.1)).toBe(' (1,1 h créditées)');
   });
 });

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ import com.erp.common.RequestStatus;
 import com.erp.leave.AbsenceRequest;
 import com.erp.leave.AbsenceRequestRepository;
 import com.erp.overtime.OvertimeRequestRepository;
+import com.erp.schedule.ScheduleDtos.ClosedDayDto;
 import com.erp.schedule.ScheduleDtos.PlanningAbsenceDto;
 import com.erp.schedule.ScheduleDtos.PlanningDayDto;
 import com.erp.schedule.ScheduleDtos.PlanningDto;
@@ -61,8 +63,12 @@ public class ScheduleService {
 
 	private final SchoolHolidayService holidays;
 
+	private final ClosureCalendar closures;
+
 	public ScheduleService(TypicalDayRepository typicalDays, OvertimeRequestRepository overtimes,
-			AbsenceRequestRepository absences, AppUserRepository users, SchoolHolidayService holidays) {
+			AbsenceRequestRepository absences, AppUserRepository users, SchoolHolidayService holidays,
+			ClosureCalendar closures) {
+		this.closures = closures;
 		this.holidays = holidays;
 		this.typicalDays = typicalDays;
 		this.overtimes = overtimes;
@@ -229,11 +235,16 @@ public class ScheduleService {
 			.stream()
 			.filter(monday -> !monday.isBefore(firstMonday) && monday.isBefore(to))
 			.toList();
+		List<ClosedDayDto> closedDays = closures.closedDays(from, to);
+		Set<LocalDate> closed = closedDays.stream().map(ClosedDayDto::date).collect(Collectors.toSet());
 		List<PlanningDayDto> days = new ArrayList<>();
 		for (AppUser user : users.findAll()) {
 			var classic = weeks.getOrDefault(user.getId() + "|" + WeekType.CLASSIC, Map.of());
 			var holiday = weeks.getOrDefault(user.getId() + "|" + WeekType.HOLIDAY, Map.<Integer, List<TimeRange>>of());
 			for (LocalDate date = from; date.isBefore(to); date = date.plusDays(1)) {
+				if (closed.contains(date)) {
+					continue; // centre fermé : pas de journée type
+				}
 				var week = holidayWeeks.contains(SchoolHolidayService.monday(date)) ? holiday : classic;
 				List<TimeRange> typical = week.getOrDefault(date.getDayOfWeek().getValue(), List.of());
 				for (TimeRange range : typical) {
@@ -254,7 +265,7 @@ public class ScheduleService {
 			.map(o -> new PlanningOvertimeDto(o.getId(), o.getUserId(), o.getWorkDate(), o.getStartTime(),
 					o.getEndTime(), o.getStatus(), o.getCreatedBy()))
 			.toList();
-		return new PlanningDto(days, overtimeDtos, absenceDtos, holidayWeeks);
+		return new PlanningDto(days, overtimeDtos, absenceDtos, holidayWeeks, closedDays);
 	}
 
 	// ---------- droits (spec §1 : l'ADMIN modifie tout, l'EMPLOYEE ses propres journées) ----------
@@ -271,8 +282,16 @@ public class ScheduleService {
 
 	// ---------- règles ----------
 
-	/** Journée type à une date, selon le type de semaine. */
+	/** Journée type à une date, selon le type de semaine ; aucune un jour fermé (férié, fermeture). */
 	public List<TimeRange> typicalRanges(Long userId, LocalDate date) {
+		return closures.isClosed(date) ? List.of() : scheduledRanges(userId, date);
+	}
+
+	/**
+	 * Journée type prévue par la semaine type, même si le centre est fermé ce jour-là (heures « perdues » d'un jour
+	 * fermé, qui compensent les heures sup de la semaine, spec §2 bis).
+	 */
+	public List<TimeRange> scheduledRanges(Long userId, LocalDate date) {
 		return typicalDays.findByUserIdAndWeekTypeOrderByDayOfWeek(userId, holidays.weekTypeOf(date))
 			.stream()
 			.filter(day -> day.getDayOfWeek() == date.getDayOfWeek().getValue())

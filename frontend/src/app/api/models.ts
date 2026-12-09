@@ -8,6 +8,8 @@ export type { AdjustmentInput } from './models/adjustment-input';
 export type { AdminUser } from './models/admin-user';
 export type { AppConfig } from './models/app-config';
 export type { Balance } from './models/balance';
+export type { ClosedDay } from './models/closed-day';
+export type { ClosureInput } from './models/closure-input';
 export type { ColorInput } from './models/color-input';
 export type { CurrentUser } from './models/current-user';
 export type { DecisionInput } from './models/decision-input';

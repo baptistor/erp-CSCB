@@ -29,7 +29,8 @@ import com.erp.TestcontainersConfiguration;
 import com.erp.common.TimeConfig;
 
 /** Journées types, contrat hebdomadaire, heures sup au planning et planning calculé (spec §1). */
-@SpringBootTest
+// la majoration (spec §2 bis) a ses propres tests : ici, crédit = durée
+@SpringBootTest(properties = "app.overtime.majoration-from=2099-01-01")
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
 @Import(TestcontainersConfiguration.class)
@@ -483,8 +484,8 @@ class ScheduleControllerTest {
 
 	private long insertOvertime(String date, String start, String end, String status) {
 		return jdbc.queryForObject("""
-				insert into overtime_request (user_id, work_date, start_time, end_time, hours, reason, status)
-				values (?, ?::date, ?::time, ?::time, 1, 'secret', ?) returning id""", Long.class, aliceId, date, start,
+				insert into overtime_request (user_id, work_date, start_time, end_time, hours, credited_hours, reason, status)
+				values (?, ?::date, ?::time, ?::time, 1, 1, 'secret', ?) returning id""", Long.class, aliceId, date, start,
 				end, status);
 	}
 

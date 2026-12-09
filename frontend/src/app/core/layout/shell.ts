@@ -74,13 +74,10 @@ const isPlanning = (url: string) => url.split(/[?#]/)[0] === '/planning';
             <h3 matSubheader>Administration</h3>
             @for (item of adminNav; track item.path) {
               <a mat-list-item [routerLink]="item.path" routerLinkActive #rla="routerLinkActive" [activated]="rla.isActive">
-                <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-                <span matListItemTitle>
-                  {{ item.label }}
-                  @if (item.path === '/admin/plannings' && holidays.warning()) {
-                    <span class="dot" title="Calendrier des vacances scolaires à valider" aria-label="à valider"></span>
-                  }
-                </span>
+                <!-- pastille rouge sur l'icône : calendrier des vacances à valider -->
+                <mat-icon matListItemIcon [class.dot]="item.path === '/admin/calendrier' && holidays.warning()"
+                          [attr.title]="item.path === '/admin/calendrier' && holidays.warning() ? 'Calendrier des vacances scolaires à valider' : null">{{ item.icon }}</mat-icon>
+                <span matListItemTitle>{{ item.label }}</span>
               </a>
             }
           }
@@ -138,8 +135,9 @@ const isPlanning = (url: string) => url.split(/[?#]/)[0] === '/planning';
     .badge { font: var(--mat-sys-label-small); padding: 2px 8px; border-radius: 8px;
       background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
     .container { flex: 1; }
-    .dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; vertical-align: middle;
-      background: var(--mat-sys-error); }
+    .dot { position: relative; overflow: visible; }
+    .dot::after { content: ''; position: absolute; top: -2px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+      background: var(--mat-sys-error); box-shadow: 0 0 0 2px var(--mat-sys-surface); }
     .sidenav { width: 240px; }
     /* le menu garde sa taille ; la liste des adresses défile (verticalement) dans la place restante, bug en bas */
     .sidenav ::ng-deep .mat-drawer-inner-container { display: flex; flex-direction: column; overflow: hidden; }
@@ -198,8 +196,8 @@ export class Shell {
     { path: '/planning', label: 'Planning', icon: 'calendar_month' },
   ];
   protected readonly adminNav: NavItem[] = [
-    { path: '/admin/validations', label: 'Validations', icon: 'fact_check' },
-    { path: '/admin/plannings', label: 'Plannings', icon: 'edit_calendar' },
-    { path: '/admin/utilisateurs', label: 'Utilisateurs', icon: 'group' },
+    { path: '/admin/demandes', label: 'Demandes à valider', icon: 'fact_check' },
+    { path: '/admin/calendrier', label: 'Calendrier du centre', icon: 'edit_calendar' },
+    { path: '/admin/salaries', label: 'Salariés', icon: 'group' },
   ];
 }

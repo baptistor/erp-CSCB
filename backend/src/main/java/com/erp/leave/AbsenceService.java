@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.erp.auth.AuthenticatedUser;
+import com.erp.overtime.OvertimeCreditService;
+import com.erp.schedule.ClosureCalendar;
 import com.erp.common.Hours;
 import com.erp.common.RequestStatus;
 import com.erp.common.RequestStatusChanged;
@@ -55,8 +57,14 @@ public class AbsenceService {
 
 	private final Clock clock;
 
+	private final OvertimeCreditService credits;
+
+	private final ClosureCalendar closures;
+
 	public AbsenceService(AbsenceRequestRepository requests, BalanceService balances, ScheduleService schedules,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Clock clock, OvertimeCreditService credits, ClosureCalendar closures) {
+		this.closures = closures;
+		this.credits = credits;
 		this.clock = clock;
 		this.requests = requests;
 		this.balances = balances;
@@ -90,6 +98,12 @@ public class AbsenceService {
 		}
 		if ((input.startTime() == null) != (input.endTime() == null)) {
 			throw badRequest("Renseignez l'heure de début et l'heure de fin, ou aucune (journées entières)");
+		}
+		// centre fermé (férié, fermeture) : rien à poser ; sur plusieurs jours, les jours fermés ne comptent pas
+		if (start.equals(end)) {
+			closures.closedReason(start).ifPresent(reason -> {
+				throw badRequest("Le centre est fermé le " + start.format(DATE_FR) + " (" + reason + ")");
+			});
 		}
 
 		// Intervalles demandés par jour + nombre d'heures, calculés depuis le planning de l'employé
@@ -139,6 +153,8 @@ public class AbsenceService {
 		}
 		AbsenceRequest request = requests.save(new AbsenceRequest(userId, input.type(), start, end,
 				input.startTime(), input.endTime(), hours, blankToNull(input.comment())));
+		// une absence compense des heures sup de la semaine (majoration, spec §2 bis)
+		credits.recalculate(userId, start, end);
 		publish(request);
 		return AbsenceRequestDto.of(request);
 	}
@@ -219,6 +235,7 @@ public class AbsenceService {
 	private AbsenceRequestDto transition(AbsenceRequest request, RequestStatus target, AuthenticatedUser actor,
 			String comment) {
 		request.transition(target, actor.id(), blankToNull(comment));
+		credits.recalculate(request.getUserId(), request.getStartDate(), request.getEndDate());
 		publish(request);
 		return AbsenceRequestDto.of(request);
 	}

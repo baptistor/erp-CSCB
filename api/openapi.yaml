@@ -176,6 +176,57 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /closed-days:
+    get:
+      operationId: getClosedDays
+      tags: [schedule]
+      summary: Jours où le centre est fermé (fériés et fermetures décidées par l'admin) entre deux dates, lecture pour tous
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: Exclu ; au plus 500 jours après from
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Jours fermés, triés
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ClosedDay'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: updateClosures
+      tags: [schedule]
+      summary: Ferme ou rouvre des jours (fermetures décidées par l'admin, jours à venir seulement) (ADMIN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClosureInput'
+      responses:
+        '204':
+          description: Enregistré
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /school-holiday-calendar:
     get:
       operationId: getSchoolHolidayCalendar
@@ -288,7 +339,7 @@ paths:
       operationId: declareOvertime
       tags: [requests]
       summary: Poser des heures supplémentaires sur le planning (demande PENDING)
-      description: "Plage horaire d'un jour, au quart d'heure ; heures calculées = durée. Date de J-31 à J+62. Possible le dimanche (travail exceptionnel). Jamais sur la journée type, ni sur la pause 12:30–13:30 en semaine classique (pas de pause en semaine de vacances scolaires) (400), ni sur une autre heure sup PENDING/APPROVED de l'employé (409)."
+      description: "Plage horaire d'un jour, au quart d'heure ; heures calculées = durée. Date de J-31 à J+62. Possible le dimanche (travail exceptionnel), jamais un jour fermé (férié, fermeture). Jamais sur la journée type, ni sur la pause 12:30–13:30 en semaine classique (pas de pause en semaine de vacances scolaires) (400), ni sur une autre heure sup PENDING/APPROVED de l'employé (409)."
       requestBody:
         required: true
         content:
@@ -957,9 +1008,38 @@ components:
           type: string
           format: date
           description: Au plus 1 an après aujourd'hui, jamais avant la date déjà validée
+    ClosedDay:
+      type: object
+      required: [date, kind, label]
+      properties:
+        date:
+          type: string
+          format: date
+        kind:
+          type: string
+          enum: [HOLIDAY, CLOSURE]
+          description: HOLIDAY = jour férié (automatique), CLOSURE = fermeture décidée par l'admin
+        label:
+          type: string
+          description: Ex. « Noël », « Lundi de Pâques », « Fermeture »
+    ClosureInput:
+      type: object
+      required: [dates, closed]
+      properties:
+        dates:
+          type: array
+          minItems: 1
+          maxItems: 400
+          items:
+            type: string
+            format: date
+          description: Jours à venir (400 si passé, aujourd'hui ou férié)
+        closed:
+          type: boolean
+          description: true = fermer, false = rouvrir
     Planning:
       type: object
-      required: [days, overtimes, absences, holidayWeeks]
+      required: [days, overtimes, absences, holidayWeeks, closedDays]
       properties:
         days:
           type: array
@@ -979,6 +1059,11 @@ components:
           items:
             type: string
             format: date
+        closedDays:
+          type: array
+          description: Jours fermés de la période (fériés, fermetures) ; aucune journée type ces jours-là
+          items:
+            $ref: '#/components/schemas/ClosedDay'
     RequestStatus:
       type: string
       enum: [PENDING, APPROVED, REJECTED, CANCELLED]
@@ -1001,7 +1086,7 @@ components:
           type: string
     OvertimeRequest:
       type: object
-      required: [id, userId, date, startTime, endTime, hours, reason, status]
+      required: [id, userId, date, startTime, endTime, hours, creditedHours, reason, status]
       properties:
         id:
           type: integer
@@ -1022,6 +1107,13 @@ components:
           format: int64
         hours:
           type: number
+          description: Heures travaillées (durée de la plage)
+        creditedHours:
+          type: number
+          description: Heures créditées au solde, majoration comprise (au dixième supérieur ; = hours avant la date d'effet)
+        creditDetail:
+          type: [string, 'null']
+          description: Détail de la majoration, ex. « 1 h × 1,10 + 0,5 h × 1,25 » (null avant la date d'effet)
         reason:
           type: string
         status:

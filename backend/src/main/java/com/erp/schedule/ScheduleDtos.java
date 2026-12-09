@@ -65,7 +65,14 @@ public final class ScheduleDtos {
 	/** holidayWeeks : lundis des semaines de vacances scolaires touchant la période. */
 	public record PlanningDto(List<PlanningDayDto> days, List<PlanningOvertimeDto> overtimes,
 			List<PlanningAbsenceDto> absences,
-			List<LocalDate> holidayWeeks) {
+			List<LocalDate> holidayWeeks, List<ClosedDayDto> closedDays) {
+	}
+
+	/** Jour fermé : HOLIDAY (férié, calculé) ou CLOSURE (fermeture de l'admin), avec son motif. */
+	public record ClosedDayDto(LocalDate date, String kind, String label) {
+	}
+
+	public record ClosureInput(@NotNull @Size(min = 1, max = 400) List<@NotNull LocalDate> dates, @NotNull Boolean closed) {
 	}
 
 	/** Validation du calendrier des vacances scolaires (spec §1) : en retard si non validé à 6 mois. */

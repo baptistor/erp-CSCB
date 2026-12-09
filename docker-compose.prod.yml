@@ -35,6 +35,8 @@ services:
       SMTP_USERNAME: ${SMTP_USERNAME}
       SMTP_PASSWORD: ${SMTP_PASSWORD}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      # Majoration des heures sup à partir de cette date (spec §2 bis)
+      OVERTIME_MAJORATION_FROM: ${OVERTIME_MAJORATION_FROM:-2027-01-01}
 
   frontend:
     build: ./frontend

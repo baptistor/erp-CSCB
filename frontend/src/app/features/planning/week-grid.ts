@@ -93,6 +93,9 @@ interface DraftDrag {
         @for (day of days(); track day; let di = $index) {
           <div class="allday-cell" [class.selecting]="inDaysSelection(di)" title="Glisser pour poser une absence à la journée"
                (pointerdown)="daysDown($event, di)" (pointerenter)="daysEnter(di)" (pointerup)="daysUp()">
+            @if (closedDays().get(day); as label) {
+              <div class="closed-allday" [title]="'Centre fermé — ' + label" (pointerdown)="$event.stopPropagation()">{{ label }}</div>
+            }
             @for (p of people(); track p.id) {
               <div class="sub">
                 @for (a of fullDayAbsences(p.id, day); track a.id) {
@@ -123,6 +126,13 @@ interface DraftDrag {
           <div class="day-col" [class.today]="day === today()" [style.height.px]="gridHeight()"
                (pointerdown)="down($event, di)" (pointermove)="move($event)" (pointerup)="up($event)"
                (pointercancel)="drag.set(null)">
+            <!-- centre fermé (férié, fermeture) : rien ne s'y pose -->
+            @if (closedDays().get(day); as label) {
+              <div class="closed-day" [title]="'Centre fermé — ' + label" (pointerdown)="$event.stopPropagation()">
+                <span class="closed-word">Fermé</span>
+                <span class="closed-label">{{ label }}</span>
+              </div>
+            }
             @for (p of people(); track p.id; let pi = $index) {
               <div class="sub" [style.left.%]="pi * 100 / people().length" [style.width.%]="100 / people().length">
                 @for (w of work(p.id, day); track w.startTime) {
@@ -215,6 +225,17 @@ interface DraftDrag {
   `,
   styles: `
     :host { display: block; overflow: auto; overscroll-behavior: contain; }
+    /* centre fermé : rayures ardoise sur toute la colonne, « Fermé » en travers */
+    .closed-day { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 8px; cursor: not-allowed; overflow: hidden;
+      background: repeating-linear-gradient(135deg, rgba(96, 125, 139, 0.32) 0 10px, rgba(207, 216, 220, 0.85) 10px 20px); }
+    .closed-word { transform: rotate(-60deg); font: 800 34px/1 sans-serif; letter-spacing: 4px; text-transform: uppercase;
+      color: #37474f; opacity: 0.75; white-space: nowrap; }
+    .closed-label { margin-top: 70px; padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.85);
+      font: 600 11px/16px sans-serif; color: #37474f; white-space: nowrap; }
+    .closed-allday { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center;
+      cursor: not-allowed; font: 600 11px/14px sans-serif; color: #37474f;
+      background: repeating-linear-gradient(135deg, rgba(96, 125, 139, 0.32) 0 6px, rgba(207, 216, 220, 0.85) 6px 12px); }
     .top { position: sticky; top: 0; z-index: 8; background: var(--planning-bg, var(--mat-sys-surface)); }
     .wg { --axis-w: 56px; min-width: calc(var(--axis-w) + var(--cols) * var(--day-min)); user-select: none;
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; overflow: clip;
@@ -236,7 +257,7 @@ interface DraftDrag {
     .dense .work, .dense .absence, .dense .absence-day, .dense .overtime { border-radius: 3px; }
     .allday { border-bottom: 1px solid var(--mat-sys-outline-variant); min-height: 28px; }
     .allday-label { font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); padding: 4px; }
-    .allday-cell { display: flex; border-left: 1px solid var(--mat-sys-outline-variant); min-height: 28px; cursor: crosshair; }
+    .allday-cell { position: relative; display: flex; border-left: 1px solid var(--mat-sys-outline-variant); min-height: 28px; cursor: crosshair; }
     .allday-cell .sub { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 2px 1px; }
     .allday-cell .absence { position: relative; font: var(--mat-sys-label-small); padding: 2px 4px; overflow: hidden;
       white-space: nowrap; }
@@ -326,6 +347,8 @@ export class WeekGrid {
   readonly people = input.required<UserSummary[]>();
   readonly planningDays = input.required<PlanningDay[]>();
   readonly overtimes = input.required<PlanningOvertime[]>();
+  /** Jours où le centre est fermé (fériés, fermetures) → motif. */
+  readonly closedDays = input<ReadonlyMap<string, string>>(new Map());
   readonly absences = input.required<PlanningAbsence[]>();
   readonly meId = input.required<number | null>();
   readonly today = input.required<string>();

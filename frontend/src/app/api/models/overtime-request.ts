@@ -11,9 +11,23 @@ export interface OvertimeRequest {
    * Admin qui a saisi ces heures pour l'employé (null = demandées par l'employé)
    */
   createdBy?: (number | null);
+
+  /**
+   * Détail de la majoration, ex. « 1 h × 1,10 + 0,5 h × 1,25 » (null avant la date d'effet)
+   */
+  creditDetail?: (string | null);
+
+  /**
+   * Heures créditées au solde, majoration comprise (au dixième supérieur ; = hours avant la date d'effet)
+   */
+  creditedHours: number;
   date: string;
   decidedAt?: (string | null);
   endTime: LocalTime;
+
+  /**
+   * Heures travaillées (durée de la plage)
+   */
   hours: number;
   id: number;
   reason: string;

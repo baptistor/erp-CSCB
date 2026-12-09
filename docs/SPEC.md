@@ -10,8 +10,8 @@ Le rôle est stocké en base (table `app_user`) et relu à chaque requête (un c
 Le premier admin est inséré par migration, d'après la configuration (`APP_INITIAL_ADMIN_EMAIL`), à la création de la
 base uniquement.
 
-### Gestion des utilisateurs (ADMIN, écran Utilisateurs)
-- Liste de tous les comptes : nom, adresse, rôle, date de première connexion (un compte est créé à sa première
+### Gestion des salariés (ADMIN, écran Salariés)
+- Liste de tous les comptes : nom, adresse, rôle, solde (un compte est créé à sa première
   connexion).
 - **Passer admin / retirer le rôle admin** d'un autre compte, après confirmation. Un admin ne change jamais son propre
   rôle, et il reste toujours au moins un admin.
@@ -76,7 +76,7 @@ base uniquement.
 - Navigation : en vue Semaine, **grandes flèches fines de part et d'autre de la grille** (semaine précédente / suivante),
   bouton « Aujourd'hui » à côté du titre de la semaine ; vue Mois : précédent, suivant, aujourd'hui.
 - **Pas de mode Lecture / Édition** : on agit directement, **uniquement sur son propre emploi du temps** (admin
-  compris). Les horaires types des autres se modifient dans `/admin/plannings` (admin).
+  compris). Les horaires types des autres se modifient dans la fiche du salarié (admin).
 - **Poser une demande (vue Semaine)** : un clic dans un jour est interprété selon **ses propres horaires** à l'heure
   cliquée (n'importe où dans le jour ; la plage se range toujours dans sa colonne) :
   - sur une heure de sa **journée type** → une **plage d'absence** (1 h, dans ses horaires) apparaît (§3) ;
@@ -117,11 +117,23 @@ Le planning d'un jour donné = la journée type (selon le type de semaine) + les
 - **Semaines de vacances scolaires** : l'ADMIN les marque à l'avance (semaines entières, lundi → dimanche, communes à tous
   les employés). Seules les semaines à venir (pas encore commencées) peuvent être marquées ou démarquées. Le planning d'un
   jour utilise la semaine type correspondante ; ces semaines portent un repère « Vacances scolaires » (Semaine et Mois).
+- **Jours fermés** (centre fermé) : on n'y pose **rien** — ni absence ni heure sup (refus côté serveur) — et la journée
+  type n'y est pas travaillée. Sur le planning (Semaine et Mois) : jour coloré avec « Fermé » écrit en travers et son
+  motif (ex. « Noël »).
+  - **Jours fériés** : détectés automatiquement (1er janvier, lundi de Pâques, 1er mai, 8 mai, Ascension, lundi de
+    Pentecôte, 14 juillet, 15 août, 1er novembre, 11 novembre, 25 décembre) ; non modifiables.
+  - **Fermetures** décidées par l'ADMIN, **au jour ou à la semaine**, à l'avance (jours à venir seulement), sur le même
+    calendrier annuel que les vacances scolaires (bouton de mode : Vacances scolaires / Fermeture : jours / Fermeture :
+    semaines ; clic ou Maj + clic pour une période).
+  - **Une semaine fermée** (tous ses jours ouvrables, lundi → samedi, fermés) **ne peut pas être une semaine de
+    vacances scolaires** : refusé dans les deux sens (une semaine de vacances peut avoir un jour de fermeture, pas plus).
+  - Une absence en journées entières qui traverse un jour fermé ne le compte pas. Les demandes déjà posées sur un jour
+    qui devient fermé ne sont pas modifiées (à l'admin de les traiter).
 - **Validation du calendrier des vacances** : l'ADMIN valide le calendrier des vacances scolaires **jusqu'à une date**
   (au plus 1 an à l'avance ; la date validée ne peut qu'avancer). On garde qui a validé et quand.
   - Il doit toujours être validé **au moins 6 mois à l'avance** (date validée ≥ aujourd'hui + 6 mois). Sinon, l'admin
-    est averti : bandeau en haut du planning et de l'onglet « Vacances scolaires » (avec lien / bouton pour valider),
-    pastille sur « Plannings » dans le menu, et mail (§4).
+    est averti : bandeau en haut du planning et de la page « Calendrier du centre » (avec lien / bouton pour valider),
+    pastille sur « Calendrier du centre » dans le menu, et mail (§4).
   - Une semaine déjà validée reste modifiable, mais une confirmation prévient que des absences / heures sup peuvent déjà
     y être posées (avec leur nombre) et que leurs heures ne sont pas recalculées.
   - Les employés ne sont pas concernés (aucune restriction de pose liée à la validation).
@@ -156,7 +168,8 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 ### 2. Déclarer des heures supplémentaires (alimente le solde)
 - **Posées directement sur le planning** (§1) : une plage d'heures sup **est** la demande d'heures sup à l'admin.
 - Champs : date, plage horaire (au quart d'heure), **motif obligatoire** (saisi dans la fenêtre de confirmation) ;
-  **nombre d'heures calculé** = durée de la plage.
+  **nombre d'heures calculé** = durée de la plage (heures travaillées) ; les **heures créditées** au solde tiennent
+  compte de la majoration (§2 bis).
 - Règles : fin > début ; jamais sur la journée type, ni sur la pause (12h30–13h30 en semaine classique ; en
   semaine de vacances, la pause choisie entre les deux plages), ni
   sur une autre heure sup en attente
@@ -168,6 +181,27 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 - L'admin peut aussi poser des heures sup pour un employé, acceptées directement (§1) — jamais pour lui-même (il fait
   alors une demande comme tout le monde).
 - Si la semaine type change ensuite, la demande n'est pas modifiée (heures figées à la demande).
+
+### 2 bis. Majoration des heures supplémentaires (heures travaillées à partir du 1er janvier 2027)
+Les heures sup posées restent la durée réellement travaillée ; ce qui est **crédité au solde** est majoré. Calcul
+**par semaine** (lundi → dimanche) et par employé, sur les heures sup en attente et acceptées dont la date est
+au moins le 1er janvier 2027 (date d'effet configurable : `app.overtime.majoration-from`) ; avant, crédit = durée.
+1. **Dimanche** : toujours × 1,50.
+2. **Absences de la semaine** (récup ou sans solde, en attente ou acceptées) : elles compensent d'abord autant
+   d'heures sup, **sans majoration** (× 1,00) — la majoration porte sur les heures réellement travaillées au-delà du
+   contrat. Il en va de même des **jours fermés** de la semaine (fériés, fermetures) : les heures de la journée type de
+   ces jours compensent d'abord les heures sup. Les fermetures changeant, les semaines concernées sont recalculées.
+3. Heures sup restantes (hors dimanche), dans l'ordre chronologique, selon le **contrat hebdomadaire** :
+   - contrat ≥ 35 h : × 1,25 sur toutes ;
+   - contrat < 35 h (heures complémentaires) : × 1,10 jusqu'à **min(10 % du contrat, 35 h − contrat)**, puis × 1,25
+     au-delà (jusqu'au plafond de 1/3 du contrat, et aussi au-delà : rien n'est refusé). Ex. : 23 h → 2,30 h à × 1,10
+     puis × 1,25 ; 30 h → 3 h à × 1,10 ; 32 h → 3 h à × 1,10 (35 h atteintes avant 10 % = 3,20 h).
+4. **Arrondi** au dixième d'heure **supérieur**, par demande (ex. 1 h 15 à × 1,10 = 1,375 → 1,4 h).
+5. **Recalcul de la semaine** quand une heure sup ou une absence de la semaine est posée, acceptée, refusée ou
+   annulée. Le contrat pris en compte est celui au moment du calcul (un changement de contrat ne recalcule pas le
+   passé).
+Affichage : durée et heures créditées avec leur détail (« 1 h × 1,10 ») pour l'admin (validations, historique du
+solde) ; l'employé voit les heures créditées à l'enregistrement et dans son solde.
 
 ### 3. Poser une absence (2 types)
 - Se pose **directement sur le planning** (§1), uniquement sur sa **journée type** (pas sur ses heures sup).
@@ -199,15 +233,15 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
   - Une récupération acceptée puis supprimée **rend ses heures au solde**.
 
 ### Solde d'heures sup
-- Solde = Σ heures sup APPROVED − Σ récup APPROVED + ajustements admin.
+- Solde = Σ heures sup APPROVED (**heures créditées**, majoration comprise, §2 bis) − Σ récup APPROVED + ajustements admin.
 - L'admin peut saisir un ajustement (+/− heures, motif), ex. reprise du solde existant au démarrage.
 - Solde et historique des mouvements (heures sup, récup, ajustements) consultables **uniquement par l'admin**
-  (`/admin/plannings`, onglet Soldes). L'employé voit son disponible pour une récup dans la fenêtre de demande d'absence.
+  (fiche du salarié, onglet Solde). L'employé voit son disponible pour une récup dans la fenêtre de demande d'absence.
 - Chacun voit **son propre solde** dans l'en-tête de la page Planning (« Mon solde d'heures sup : 4 h »), suivi du
   disponible s'il diffère (« · 2 h disponibles », récups en attente) ; détail du calcul au survol. Mis à jour après
   chaque demande posée ou annulée.
 - **Au-delà de 40 h de solde** : symbole ⚠ et pastille orange, avec le message « Au-delà de 40 h, il faut impérativement
-  poser des récupérations ». Pour l'admin, onglet Soldes : ⚠ et heures à côté des employés concernés dans la liste déroulante.
+  poser des récupérations ». Pour l'admin : ⚠ et heures dans la colonne Solde de la liste des salariés et dans l'en-tête de leur fiche.
 
 ### 4. Notifications email (à implémenter : module mail pas encore développé)
 - Demande créée → mail aux admins.
@@ -218,9 +252,16 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 
 ## Écrans
 - `/planning` — planning (page d'accueil) : choix des emplois du temps affichés (menu de gauche), vues Semaine / Mois,
-  pose des absences et des heures sup ; onglet « Mes horaires types » (classique / vacances scolaires)
-- `/admin/validations` — demandes PENDING (avec la plage horaire des heures sup), accepter/refuser
-- `/admin/utilisateurs` — comptes, rôles (passer admin / retirer admin), suppression d'un employé
-- `/admin/plannings` — semaines type (classique / vacances), semaines de vacances scolaires (calendrier annuel, clic
-  ou Maj + clic pour une période, validation du calendrier), contrat de chaque employé, ajustements de solde
-  et historique des soldes (pas de calendrier éditable dans cet écran)
+  pose des absences et des heures sup ; onglet « Mes horaires » (classique / vacances scolaires)
+Menu Administration :
+- `/admin/demandes` — **Demandes à valider** : demandes PENDING (avec la plage horaire et les heures créditées des
+  heures sup), accepter/refuser
+- `/admin/calendrier` — **Calendrier du centre** : calendrier annuel des vacances scolaires et des fermetures (mode
+  Vacances / Fermeture jours / Fermeture semaines, clic ou Maj + clic pour une période, jours fériés affichés),
+  validation du calendrier des vacances
+- `/admin/salaries` — **Salariés** : liste (recherche, rôle, solde avec ⚠ au-delà de 40 h) ; rôle et suppression se
+  gèrent dans la fiche ; un clic ouvre la **fiche du salarié** `/admin/salaries/:id` avec trois onglets : **Profil** (adresse,
+  rôle, suppression), **Horaires** (contrat, semaines type classique / vacances), **Solde** (solde, historique,
+  ajustement)
+- Les anciennes adresses (`/admin/validations`, `/admin/plannings`, `/admin/utilisateurs`) redirigent vers les
+  nouvelles.

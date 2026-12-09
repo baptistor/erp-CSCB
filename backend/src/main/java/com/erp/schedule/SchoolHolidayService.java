@@ -34,7 +34,11 @@ public class SchoolHolidayService {
 	/** On ne valide pas plus d'un an à l'avance (le calendrier admin couvre 52 semaines). */
 	static final int MAX_YEARS = 1;
 
-	public SchoolHolidayService(SchoolHolidayWeekRepository weeks, SchoolHolidayCalendarRepository calendar, Clock clock) {
+	private final ClosureCalendar closures;
+
+	public SchoolHolidayService(SchoolHolidayWeekRepository weeks, SchoolHolidayCalendarRepository calendar, Clock clock,
+			ClosureCalendar closures) {
+		this.closures = closures;
 		this.weeks = weeks;
 		this.calendar = calendar;
 		this.clock = clock;
@@ -73,6 +77,11 @@ public class SchoolHolidayService {
 				until == null || until.isBefore(required));
 	}
 
+	/** Semaine de vacances scolaires (son lundi). */
+	public boolean isHolidayWeek(LocalDate monday) {
+		return weeks.existsById(monday);
+	}
+
 	/** Lundis des semaines marquées, triés. */
 	@Transactional(readOnly = true)
 	public List<LocalDate> list() {
@@ -87,6 +96,10 @@ public class SchoolHolidayService {
 	@Transactional
 	public void mark(LocalDate weekStart) {
 		checkEditable(weekStart);
+		if (closures.weekClosed(weekStart)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La semaine du " + FR_DATE.format(weekStart)
+					+ " est fermée : elle ne peut pas être une semaine de vacances scolaires");
+		}
 		weeks.save(new SchoolHolidayWeek(weekStart));
 	}
 
