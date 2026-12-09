@@ -288,7 +288,7 @@ paths:
       operationId: declareOvertime
       tags: [requests]
       summary: Poser des heures supplémentaires sur le planning (demande PENDING)
-      description: "Plage horaire d'un jour, au quart d'heure ; heures calculées = durée. Date de J-31 à J+62. Jamais le dimanche (centre fermé), ni sur la journée type, ni sur la pause 12:30–13:30 en semaine classique (pas de pause en semaine de vacances scolaires) (400), ni sur une autre heure sup PENDING/APPROVED de l'employé (409)."
+      description: "Plage horaire d'un jour, au quart d'heure ; heures calculées = durée. Date de J-31 à J+62. Possible le dimanche (travail exceptionnel). Jamais sur la journée type, ni sur la pause 12:30–13:30 en semaine classique (pas de pause en semaine de vacances scolaires) (400), ni sur une autre heure sup PENDING/APPROVED de l'employé (409)."
       requestBody:
         required: true
         content:

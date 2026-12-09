@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { afterEveryRender, ChangeDetectionStrategy, Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
 import { PlanningAbsence, PlanningDay, PlanningOvertime, UserSummary } from '../../api/models';
 import { BREAK } from '../../shared/schedule-rules';
 import { colorFor, fullName, OVERTIME_COLOR, textOn, tint } from '../../shared/user-color';
@@ -13,11 +13,16 @@ import {
   toTime,
 } from './week-grid-layout';
 
-/** Hauteur d'une heure : ajustée pour que la journée tienne à l'écran, dans ces limites. */
-const HOUR_HEIGHT_MIN_PX = 26;
-const HOUR_HEIGHT_MAX_PX = 48;
-/** Place prise au-dessus et sous la grille horaire (bandeau, onglets, navigation, en-têtes des jours, marges). */
-const CHROME_PX = 270;
+/**
+ * Cœur de journée cadré à l'écran : 8h → 18h visibles, la hauteur d'une heure s'ajuste pour que ces 10 h tiennent
+ * (dans ces limites) ; le reste de la journée (avant 8h, le soir jusqu'à minuit) s'atteint en faisant défiler la grille.
+ */
+const VISIBLE_START = 8 * 60;
+const VISIBLE_HOURS = 10;
+const HOUR_HEIGHT_MIN_PX = 30;
+const HOUR_HEIGHT_MAX_PX = 96;
+/** Marge laissée sous la grille, en bas de l'écran. */
+const BOTTOM_GAP_PX = 24;
 /** La plage à placer peut sortir de la grille affichée (qui s'élargit) : de 00:00 à 24:00. */
 const WHOLE_DAY = { start: 0, end: 24 * 60 };
 const DAY_LABELS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
@@ -58,10 +63,17 @@ interface DraftDrag {
 @Component({
   selector: 'app-week-grid',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:resize)': 'onResize()', '(document:keydown.escape)': 'onEscape()' },
+  host: {
+    '(window:resize)': 'onResize()',
+    '(document:keydown.escape)': 'onEscape()',
+    // la grille défile dans sa propre zone, à la hauteur de l'écran
+    '[style.max-height.px]': 'maxHeight()',
+  },
   template: `
     <div class="wg" [class.dense]="people().length > 6" [style.--n]="people().length" [style.--cols]="days().length"
          [style.--day-min]="dayMinWidth()" [style.--hour-h]="hourHeight() + 'px'" [style.--overtime]="overtimeColor">
+      <!-- en-têtes des jours et « Toute la journée » restent visibles pendant le défilement vertical -->
+      <div class="top">
       <div class="row head">
         <div class="axis"></div>
         @for (day of days(); track day) {
@@ -97,6 +109,8 @@ interface DraftDrag {
             }
           </div>
         }
+      </div>
+
       </div>
 
       <div class="row body">
@@ -200,7 +214,8 @@ interface DraftDrag {
     </div>
   `,
   styles: `
-    :host { display: block; overflow-x: auto; }
+    :host { display: block; overflow: auto; overscroll-behavior: contain; }
+    .top { position: sticky; top: 0; z-index: 8; background: var(--planning-bg, var(--mat-sys-surface)); }
     .wg { --axis-w: 56px; min-width: calc(var(--axis-w) + var(--cols) * var(--day-min)); user-select: none;
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; overflow: clip;
       background: var(--planning-bg, var(--mat-sys-surface)); }
@@ -385,7 +400,7 @@ export class WeekGrid {
     return { timed, full };
   });
 
-  /** 07:00–21:00, élargies aux horaires, heures sup et à la plage en cours (qui peut aller de 00:00 à 24:00). */
+  /** 07:00–24:00, élargies aux horaires, heures sup et à la plage en cours (qui peut aller de 00:00 à 24:00). */
   protected readonly bounds = computed(() => {
     const draft = this.draft();
     return gridBounds([
@@ -396,10 +411,35 @@ export class WeekGrid {
 
   protected readonly breakPos = computed(() => blockPosition(BREAK.start, BREAK.end, this.bounds()));
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Position de la grille dans la page et hauteur des en-têtes (mesurées après rendu). */
+  private readonly hostTop = signal(200);
+  private readonly headerHeight = signal(96);
+  private scrolledToMorning = false;
+
+  /** Hauteur maximale de la grille : jusqu'en bas de l'écran ; elle défile au-delà. */
+  protected readonly maxHeight = computed(() => Math.max(300, this.windowHeight() - this.hostTop() - BOTTOM_GAP_PX));
+
   protected readonly hourHeight = computed(() => {
-    const fit = Math.floor((this.windowHeight() - CHROME_PX) / ((this.bounds().end - this.bounds().start) / 60));
+    const fit = Math.floor((this.maxHeight() - this.headerHeight() - 2) / VISIBLE_HOURS);
     return Math.min(Math.max(fit, HOUR_HEIGHT_MIN_PX), HOUR_HEIGHT_MAX_PX);
   });
+
+  constructor() {
+    afterEveryRender(() => {
+      const el = this.host.nativeElement;
+      const top = Math.round(el.getBoundingClientRect().top + window.scrollY);
+      const head = el.querySelector<HTMLElement>('.top')?.offsetHeight ?? 0;
+      if (top !== this.hostTop()) this.hostTop.set(top);
+      if (head && head !== this.headerHeight()) this.headerHeight.set(head);
+      // à l'ouverture : la grille démarre à 8h
+      if (!this.scrolledToMorning && head) {
+        this.scrolledToMorning = true;
+        // (quelques px plus haut, pour que le libellé « 08 h » reste lisible sous les en-têtes)
+        el.scrollTop = Math.max(0, ((VISIBLE_START - this.bounds().start) / 60) * this.hourHeight() - 12);
+      }
+    });
+  }
 
   protected readonly gridHeight = computed(() => ((this.bounds().end - this.bounds().start) / 60) * this.hourHeight());
 

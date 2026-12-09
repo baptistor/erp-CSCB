@@ -114,21 +114,19 @@ const isPlanning = (url: string) => url.split(/[?#]/)[0] === '/planning';
     .balance strong { font-size: 20px; }
     .balance mat-icon { font-size: 24px; width: 24px; height: 24px; }
     .balance .available { opacity: 0.85; }
-    /* au-delà de 40 h : il faut impérativement poser des récupérations. Dégradé rouge qui défile, halo qui pulse */
-    .balance.alert { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-      background: linear-gradient(110deg, #8e0e0e, #d32f2f, #ff6b5b, #d32f2f, #8e0e0e);
-      background-size: 300% 100%;
-      animation: alert-flow 5s linear infinite, alert-pulse 1.8s ease-out infinite; }
-    .balance.alert mat-icon { animation: alert-blink 1.8s ease-in-out infinite; }
-    @keyframes alert-flow { from { background-position: 0% 50%; } to { background-position: 300% 50%; } }
-    @keyframes alert-pulse {
-      0% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0.75), 0 0 12px rgba(255, 82, 82, 0.5); }
-      70% { box-shadow: 0 0 0 12px rgba(255, 82, 82, 0), 0 0 18px rgba(255, 82, 82, 0.25); }
-      100% { box-shadow: 0 0 0 0 rgba(255, 82, 82, 0), 0 0 12px rgba(255, 82, 82, 0.5); }
+    /* au-delà de 40 h : il faut impérativement poser des récupérations. Rouge doux, dégradé qui ondule lentement et
+       léger halo qui « respire » : visible sans agresser */
+    .balance.alert { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+      background: linear-gradient(110deg, #c0392b, #e0675a, #c0392b);
+      background-size: 200% 100%;
+      animation: alert-flow 8s ease-in-out infinite alternate, alert-breathe 3.5s ease-in-out infinite; }
+    @keyframes alert-flow { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+    @keyframes alert-breathe {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 138, 128, 0), 0 1px 3px rgba(0, 0, 0, 0.15); }
+      50% { box-shadow: 0 0 0 5px rgba(255, 138, 128, 0.22), 0 1px 3px rgba(0, 0, 0, 0.15); }
     }
-    @keyframes alert-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
     @media (prefers-reduced-motion: reduce) {
-      .balance.alert, .balance.alert mat-icon { animation: none; }
+      .balance.alert { animation: none; }
     }
     .bug { flex: none; margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--mat-sys-outline-variant); }
     /* rouge sobre : contour et texte rouges, fond rouge très léger */

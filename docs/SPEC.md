@@ -52,15 +52,22 @@ base uniquement.
 - **Signaler un bug** : bandeau en bas du menu de gauche, bouton « Signaler un bug » qui ouvre un nouveau mail dans
   la messagerie du poste dans un nouvel onglet (lien mailto, ex. Gmail ou Outlook), vers l'adresse de support (`SUPPORT_EMAIL`), objet et corps préremplis (invitation à joindre une capture d'écran ; page, utilisateur, date,
   navigateur). Sans adresse de support configurée, pas de bandeau.
-- **Le centre est fermé le dimanche** : pas de colonne dimanche en vue Semaine, pas de dimanche dans les semaines type,
-  aucune heure sup le dimanche (la vue Mois reste inchangée).
+- **Le centre est fermé le dimanche** : pas de dimanche dans les semaines type, pas de colonne dimanche par défaut en
+  vue Semaine (la vue Mois reste inchangée). **Travail exceptionnel le dimanche** (1 à 2 fois par an) = des **heures
+  sup** posées ce jour-là :
+  - la colonne dimanche **apparaît automatiquement** en vue Semaine dès qu'une heure sup (en attente ou acceptée) y est
+    posée, pour tout le monde ;
+  - un bouton **« Dimanche »** (à côté de « Aujourd'hui ») l'affiche à la demande pour y poser des heures sup ; il est
+    actif d'office quand la colonne est affichée automatiquement.
 - **Vue Semaine** (par défaut) : grille horaire du lundi au samedi, comme Google Agenda. Chaque jour est découpé en
   **une colonne par employé affiché** (le sien en premier, puis toujours le même ordre), à la couleur de l'employé.
   Les horaires de travail occupent la colonne de l'employé ; ses absences s'affichent **par-dessus**, dans la même
   colonne (superposition), pour voir d'un coup d'œil sur quelle période il est absent. Une ligne « Toute la journée »
   en haut accueille les absences de journées entières ; une absence à la journée **barre aussi toute la colonne** de
   l'employé ce jour-là (hachures grises neutres, quel que soit l'employé), pour être immédiatement repérable.
-  La hauteur des heures s'adapte à l'écran pour voir la journée presque entière. La colonne des heures reste visible pendant le défilement horizontal.
+  Le cœur de journée, **8h → 18h**, est cadré à l'écran (la hauteur des heures s'adapte) ; la grille va de 7h à minuit
+  et **défile verticalement** pour le soir (et le matin avant 8h), les en-têtes des jours restant visibles. La colonne
+  des heures reste visible pendant le défilement horizontal.
 - **Vue Mois** : vue d'ensemble, **en lecture seule** (on n'y pose, modifie ni annule rien). Une ligne par employé
   affiché qui travaille ce jour-là (journée type ou heures sup), avec **prénom nom et heures de travail** (heures sup
   ajoutées à la suite). La couleur de la ligne résume la journée : **blanc** = jour normal ; **rayé gris** = absence
@@ -150,7 +157,7 @@ Pour les absences uniquement : APPROVED → CANCELLED aussi, par le demandeur (c
 - **Posées directement sur le planning** (§1) : une plage d'heures sup **est** la demande d'heures sup à l'admin.
 - Champs : date, plage horaire (au quart d'heure), **motif obligatoire** (saisi dans la fenêtre de confirmation) ;
   **nombre d'heures calculé** = durée de la plage.
-- Règles : fin > début ; jamais le dimanche, ni sur la journée type, ni sur la pause (12h30–13h30 en semaine classique ; en
+- Règles : fin > début ; jamais sur la journée type, ni sur la pause (12h30–13h30 en semaine classique ; en
   semaine de vacances, la pause choisie entre les deux plages), ni
   sur une autre heure sup en attente
   ou acceptée de l'employé ; plusieurs plages par jour possibles, avant ou après la journée type, collées ou non ;

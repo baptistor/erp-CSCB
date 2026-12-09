@@ -110,6 +110,13 @@ const frDate = (iso: string) => iso.split('-').reverse().join('/');
       </h2>
       @if (view() === 'week') {
         <button mat-stroked-button type="button" (click)="goToday()">Aujourd'hui</button>
+        <!-- dimanche : fermé par défaut ; affiché à la demande (pour poser des heures sup) ou d'office s'il est travaillé -->
+        <button mat-stroked-button type="button" class="sunday" [class.on]="sundayShown()" [disabled]="sundayWorked()"
+                [attr.aria-pressed]="sundayShown()" (click)="showSunday.set(!showSunday())"
+                [title]="sundayWorked() ? 'Des heures sup sont posées ce dimanche : il est affiché pour tout le monde'
+                                        : (sundayShown() ? 'Masquer le dimanche' : 'Afficher le dimanche (travail exceptionnel)')">
+          <mat-icon>{{ sundayShown() ? 'visibility' : 'add' }}</mat-icon> Dimanche
+        </button>
       }
       <span class="spacer"></span>
       @if (isAdmin()) {
@@ -195,6 +202,9 @@ const frDate = (iso: string) => iso.split('-').reverse().join('/');
     .nav { display: flex; align-items: center; gap: 8px; padding: 6px 0 4px; flex-wrap: wrap; }
     .title { margin: 0 4px 0 8px; font: var(--mat-sys-title-large); }
     .spacer { flex: 1; }
+    .sunday mat-icon { margin-right: 2px; }
+    .sunday.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .sunday.on:disabled { color: var(--mat-sys-on-secondary-container); opacity: 0.85; }
     /* vue Semaine : grandes flèches fines de part et d'autre de la grille */
     .week-wrap { display: flex; align-items: stretch; gap: 4px; }
     .week-wrap app-week-grid { flex: 1; min-width: 0; }
@@ -246,7 +256,18 @@ export class PlanningCalendar implements OnInit {
   private readonly available = this.myBalance.available;
 
   /** Lundi → samedi : le centre est fermé le dimanche (spec §1). */
-  protected readonly days = computed(() => weekDays(this.anchor()).slice(0, 6));
+  /** Lundi → dimanche de la semaine affichée (le planning est toujours chargé sur la semaine entière). */
+  private readonly fullWeek = computed(() => weekDays(this.anchor()));
+  /** Dimanche affiché à la demande (bouton « Dimanche »), pour y poser des heures sup. */
+  protected readonly showSunday = signal(false);
+  /** Des heures sup (en attente / acceptées) sont posées ce dimanche : la colonne s'affiche pour tout le monde. */
+  protected readonly sundayWorked = computed(() => {
+    const sunday = this.fullWeek()[6];
+    return !!this.weekValue()?.overtimes.some((o) => o.date === sunday && ACTIVE.has(o.status));
+  });
+  protected readonly sundayShown = computed(() => this.showSunday() || this.sundayWorked());
+  /** Lundi → samedi (centre fermé le dimanche), dimanche en plus s'il est affiché (spec §1). */
+  protected readonly days = computed(() => (this.sundayShown() ? this.fullWeek() : this.fullWeek().slice(0, 6)));
 
   protected readonly title = computed(() => {
     if (this.view() === 'month') return MONTH_TITLE.format(this.anchor());
@@ -259,7 +280,7 @@ export class PlanningCalendar implements OnInit {
 
   /** Planning de la semaine affichée. */
   private readonly weekPlanning = resource({
-    params: () => (this.view() === 'week' ? { from: this.days()[0], to: addDays(this.days().at(-1)!, 1) } : undefined),
+    params: () => (this.view() === 'week' ? { from: this.fullWeek()[0], to: addDays(this.fullWeek()[6], 1) } : undefined),
     loader: ({ params }) => this.api.invoke(getPlanning, params),
   });
   private readonly weekValue = computed(() => (this.weekPlanning.hasValue() ? this.weekPlanning.value() : null));

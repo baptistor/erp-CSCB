@@ -2,7 +2,7 @@
 
 export const SNAP_MINUTES = 15;
 const DEFAULT_START = 7 * 60;
-const DEFAULT_END = 21 * 60;
+const DEFAULT_END = 24 * 60;
 
 export interface MinuteRange {
   start: number;
@@ -20,7 +20,7 @@ export function toTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
-/** Bornes affichées : 07:00–21:00, élargies à l'heure pleine si un horaire en sort. */
+/** Bornes affichées : 07:00–24:00, élargies à l'heure pleine si un horaire commence plus tôt. */
 export function gridBounds(ranges: { start: string; end: string }[]): MinuteRange {
   let start = DEFAULT_START;
   let end = DEFAULT_END;

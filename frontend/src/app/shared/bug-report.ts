@@ -13,7 +13,7 @@ export function bugReportUrl(
     'Ce que je faisais :',
     '',
     '',
-    'Ce qui s\'est passé :',
+    'Ce qu\'il s\'est passé :',
     '',
     '',
     'Si besoin, joignez une capture d\'écran pour mieux expliquer le bug (Windows + Maj + S, puis collez-la ici).',

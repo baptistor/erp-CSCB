@@ -287,10 +287,9 @@ class RequestsControllerTest {
 			.andExpect(status().isBadRequest());
 		json(post("/api/me/overtime-requests"), overtimeAt("2027-03-06", "18:00", "19:00"), ALICE)
 			.andExpect(status().isCreated());
-		// J+62 tombe un dimanche : centre fermé
+		// J+62 (un dimanche : travail exceptionnel possible en heures sup)
 		json(post("/api/me/overtime-requests"), overtimeAt("2027-03-07", "18:00", "19:00"), ALICE)
-			.andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.detail").value("Le centre est fermé le dimanche"));
+			.andExpect(status().isCreated());
 		json(post("/api/me/overtime-requests"), overtimeAt("2027-03-08", "18:00", "19:00"), ALICE)
 			.andExpect(status().isBadRequest());
 	}

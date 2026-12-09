@@ -12,9 +12,9 @@ import {
 describe('week-grid-layout', () => {
   const bounds = { start: 7 * 60, end: 21 * 60 }; // 14 h → 560 px à 40 px/h
 
-  it('bornes par défaut 07:00–21:00, élargies à l’heure pleine', () => {
-    expect(gridBounds([{ start: '09:00', end: '17:00' }])).toEqual(bounds);
-    expect(gridBounds([{ start: '06:30', end: '21:15' }])).toEqual({ start: 6 * 60, end: 22 * 60 });
+  it('bornes par défaut 07:00–24:00 (jusqu’à minuit), élargies à l’heure pleine le matin', () => {
+    expect(gridBounds([{ start: '09:00', end: '17:00' }])).toEqual({ start: 7 * 60, end: 24 * 60 });
+    expect(gridBounds([{ start: '06:30', end: '21:15' }])).toEqual({ start: 6 * 60, end: 24 * 60 });
   });
 
   it('positionne un bloc en % de la grille', () => {

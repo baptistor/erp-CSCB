@@ -160,14 +160,14 @@ class ScheduleControllerTest {
 	}
 
 	@Test
-	void dimanche_ferme_400() throws Exception {
+	void dimanche_fermeDansLaSemaineType_maisHeuresSupPossibles() throws Exception {
 		String sunday = days("09:00", "16:00").replace(day(7, null, null), day(7, "09:00", "12:00"));
 		mvc.perform(json(put("/api/users/" + aliceId + "/schedule"), weeks(sunday, holidayDays("09:00", "16:00")))
 			.header("X-Dev-User", ADMIN))
 			.andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.detail", containsString("Dimanche : le centre est fermé")));
-		overtime("2027-01-10", "09:00", "10:00").andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.detail").value("Le centre est fermé le dimanche"));
+		// travail exceptionnel le dimanche : des heures sup
+		overtime("2027-01-10", "09:00", "12:00").andExpect(status().isCreated());
 	}
 
 	@Test

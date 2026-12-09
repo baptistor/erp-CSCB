@@ -2,7 +2,6 @@ package com.erp.overtime;
 
 import java.math.BigDecimal;
 import java.time.Clock;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -92,9 +91,6 @@ public class OvertimeService {
 		}
 		if (!onQuarter(range.start()) || !onQuarter(range.end())) {
 			throw badRequest("Les heures sup se posent au quart d'heure (ex. 18:00, 18:15…)");
-		}
-		if (date.getDayOfWeek() == DayOfWeek.SUNDAY) {
-			throw badRequest("Le centre est fermé le dimanche");
 		}
 		users.lockById(userId)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Employé introuvable"));
